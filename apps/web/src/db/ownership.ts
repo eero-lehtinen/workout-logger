@@ -12,6 +12,12 @@ const OPEN_ATTEMPTS = 10;
 const RETRY_DELAY_MS = 150;
 // A paused tab holds them until it runs again, which may take minutes.
 const BLOCKED_RETRY_MS = 2000;
+// What opening a file that another context holds fails with: the first in
+// Chrome and Firefox, the second in Safari.
+const HELD_ERRORS = new Set([
+  "NoModificationAllowedError",
+  "InvalidStateError",
+]);
 
 export type DbState =
   | { status: "starting" }
@@ -142,11 +148,7 @@ export class DbOwner {
           await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
           continue;
         }
-        if (
-          !(error instanceof Error) ||
-          error.name !== "NoModificationAllowedError"
-        )
-          break;
+        if (!(error instanceof Error) || !HELD_ERRORS.has(error.name)) break;
         // A frozen tab can't see that its lock was stolen, so its worker
         // keeps the files until it runs again. Keep the lock meanwhile, so
         // that tab doesn't take the database back when it wakes.

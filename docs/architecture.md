@@ -108,7 +108,7 @@ Principles:
 | Components | Base UI (`@base-ui/react`) | Headless, accessible primitives from the Radix authors, actively released since v1; Radix Primitives releases have slowed. Styling is our own. Its bundled docs (`node_modules/@base-ui/react/docs`) match the installed version. |
 | React compilation | React Compiler (`babel-plugin-react-compiler` through `@rolldown/plugin-babel`) | Automatic memoization; no hand-written `useMemo`/`useCallback`. The native Rust port in `@vitejs/plugin-react` is still experimental. |
 | Icons | `lucide-react` | Tree-shaken SVG icons. |
-| Dates | `Temporal` (built in) | Calendar dates in a session's zone, week starts, and day counts in `core` without DST arithmetic or a date library. Shipped in Chrome 144, Firefox 139, and Node 26; the Android WebView follows Chrome. Safari doesn't have it yet, which matches the platform scope (no iOS). |
+| Dates | `Temporal` (built in) | Calendar dates in a session's zone, week starts, and day counts in `core` without DST arithmetic or a date library. Shipped in Chrome 144, Firefox 139, and Node 26; the Android WebView follows Chrome. Safari gets it in 27.3; before that the page and the DB worker load `temporal-polyfill` (`lib/temporal.ts`). Browsers with `Temporal` never run it; the service worker still precaches it everywhere. |
 | UI text | i18next + react-i18next | English and Finnish. The most used i18n library for React; typed keys, plurals, and interpolation variables checked by `tsc`. See [translations.md](translations.md). |
 | Validation | Valibot | Small and fast at runtime and in type-checking. Used where stored or imported data may come from another app version, e.g. settings. |
 | Worker RPC | Comlink | Calls into the DB worker and proxies change events back. |
@@ -300,13 +300,13 @@ The weight unit is a per-user display setting. Storage is always kg.
 
 ### Tab ownership
 
-- The SAH-pool VFS holds a sync access handle on every pool file, so only one context can open the database. A second open fails with `NoModificationAllowedError`.
+- The SAH-pool VFS holds a sync access handle on every pool file, so only one context can open the database. A second open fails with `NoModificationAllowedError`, in Safari with `InvalidStateError`.
 - The tab holding the Web Lock `workout-logger-db` owns the database. Other tabs get the lock with `ifAvailable: true`, see that it's taken, and show "open in another tab" with a "use here" button. Proxying queries between tabs is not worth it.
 - "Use here" requests the lock with `steal: true`. The old tab's lock request rejects with `AbortError`. It then terminates its worker, which releases the handles, and shows "open in another tab". The new tab opens the database with a fresh worker, retrying on failure. In Chrome and Firefox the first attempt succeeded, in about 50 ms.
 - A frozen page runs no code, so it can't see that its lock was stolen, and its worker keeps the files. Android freezes a background Chrome tab, for example while the installed app is in front. Two measures:
   - On the Page Lifecycle `freeze` event, the owning tab terminates its worker and releases the lock. A waiting tab takes over by itself. On `resume`, the tab asks for the lock again and opens, or shows "open in another tab". A write in flight at that moment is lost and rolled back. A `resume` without a handled `freeze` is ignored: the tab still holds the lock, and asking again would leave it waiting for itself.
   - The Android app does neither. Its WebView is the only context, so there is nobody to hand the database to, and its `resume` events arrive without a `freeze`.
-  - If the files are still held after a steal's ten retries, the new tab keeps the lock and shows "still open in another window". It retries every 2 s, when the page becomes visible, and on "try again". Keeping the lock means the old tab, once it runs again, terminates its worker and waits instead of taking the database back. This covers tabs frozen without the event and tabs running a version without the handler.
+  - If the files are still held after a steal's ten retries, the new tab keeps the lock and shows "still open in another window". It retries every 2 s, when the page becomes visible, and on "try again". Keeping the lock means the old tab, once it runs again, terminates its worker and waits instead of taking the database back. This covers tabs frozen without the event, which is every suspended tab in Safari, and tabs running a version without the handler.
   - Headless Chromium doesn't freeze pages, so the e2e tests dispatch `freeze` and `resume` themselves, and stall a tab's main thread to stand in for a frozen tab.
 - A worker terminated mid-transaction leaves a rollback journal, which SQLite recovers on the next open.
 
@@ -410,7 +410,18 @@ entry.
 | --- | --- | --- |
 | Unit (Vitest, Node) | `pnpm test` | Everything in `core`: domain functions, queries, commands, migrations, snapshots, and the sync fuzz test. The server's routes, auth, and backups on an in-memory database. The exercise catalog. The live-update bundle script. Pure web helpers. |
 | Stories (Storybook + `@storybook/addon-vitest`, Chromium) | `pnpm test`, `pnpm storybook` to browse | Every screen at phone and PC widths, light and dark, with interaction checks in `play` functions and axe accessibility checks that fail the test. |
-| End-to-end (Playwright, Chromium) | `pnpm e2e` | What only the real app shell shows: OPFS persistence across reloads, tab ownership through the Web Lock, the DB worker, offline use and updates through the service worker, and two devices syncing through the server. Runs against the production build, served by `apps/server` with its production caching headers. The sync test creates its user and session straight in the server's database and sends the token as a bearer header, so it needs no GitHub. |
+| End-to-end (Playwright, Chromium and WebKit) | `pnpm e2e` | What only the real app shell shows: OPFS persistence across reloads, tab ownership through the Web Lock, the DB worker, offline use and updates through the service worker, and two devices syncing through the server. Runs against the production build, served by `apps/server` with its production caching headers. The sync test creates its user and session straight in the server's database and sends the token as a bearer header, so it needs no GitHub. |
+
+The e2e tests run in two projects: `phone` (Chromium as a Pixel 7) and
+`iphone` (WebKit as an iPhone 15), the closest thing to Safari that runs
+without an iPhone. Two limits of Playwright's WebKit shape the setup:
+
+- Its ordinary contexts are private browsing, where OPFS fails. The tests
+  import `test` from `e2e/test.ts`, which gives WebKit a persistent profile
+  per context.
+- Its Windows build has no OPFS sync access handles, so the `iphone` project
+  exists only on Linux and macOS. On Windows, `apps/web/e2e/in-docker.sh`
+  runs the tests in Playwright's Linux image; the command is in the script.
 
 Screen stories don't mock data. They render the real router at a URL over
 `openMemoryDb()`: the real `core` store on an in-memory SQLite in the page,
@@ -542,6 +553,31 @@ Not built yet ([future work](implementation-plan.md#future-work)).
 - **Keep screen on:** the `keep_screen_awake` setting keeps the screen on while a session is running, through `@capacitor-community/keep-awake`: `FLAG_KEEP_SCREEN_ON` on Android, the Screen Wake Lock API in browsers that have it. The setting is hidden elsewhere.
 - **Snapshot files:** after each session ends, the app writes a snapshot to `Documents/WorkoutLogger/` and keeps the newest 10 ([backups.md](backups.md#layers)). Settings → Export snapshot writes to the same folder, because a WebView can't download a file.
 - **Distribution:** an APK built in CI and attached to GitHub releases, sideloaded. No Play Store. Other users install the same APK, which the server hands out ([deployment.md](deployment.md#android-releases)). Web changes reach installed apps as [live updates](#live-updates).
+
+## iPhone
+
+There is no iOS app. On an iPhone the product is the web app in Safari,
+installed to the Home Screen (Share, then Add to Home Screen). Its colors
+need the CSS `light-dark()` function, which Safari has from 17.5; no test
+runs a Safari that old, so other requirements may be newer.
+
+Nothing here is checked on an iPhone. The e2e tests' `iphone` project
+([testing](#testing)) runs Playwright's current WebKit on Linux, and covers
+only what the first item lists.
+
+- **Passes in WebKit:** opening the database and keeping it across reloads, taking it over between tabs, offline use and updates through the service worker, sync, logging, running on the `Temporal` polyfill, and the rest alert after a simulated audio interruption (the test suspends the audio context itself).
+- **Handled differences:**
+  - No `Temporal` before Safari 27.3: the polyfill.
+  - A database file held by another tab fails with `InvalidStateError` ([tab ownership](#tab-ownership)).
+  - No `freeze` event: a suspended tab keeps the database until it runs again, and a tab that takes over waits for it.
+  - iOS stops a page's audio while it is in the background and leaves it stopped. A rest that ends while the page is hidden and its audio stopped stays armed until the page returns, and the alert then tries to resume the audio context before it plays. Whether iOS lets it resume without a tap is not known.
+- **Limits:**
+  - The rest alert only works while the app is on screen: iOS suspends a page in the background. A rest that ended less than a minute before the app returns is shown as over, with the sound if the audio resumes; an older one is just cleared.
+  - No vibration: Safari has no `navigator.vibrate`.
+  - The on-screen keyboard pans the page instead of resizing it, so the header scrolls away while typing.
+  - The Home Screen app and Safari's tabs each have their own storage, so a log started in a tab reaches the installed app only through sync.
+  - Private browsing has no OPFS, so the database doesn't open there.
+- **Not checked, needs an iPhone:** whether the alert sound plays at all (the silent switch, music from another app), storage eviction and `persist()`, the Google sign-in redirect inside the Home Screen app, the snapshot download there, and the status bar and safe-area appearance.
 
 ## CLI
 

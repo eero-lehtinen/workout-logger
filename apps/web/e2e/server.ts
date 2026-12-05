@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
-import { type Browser, devices, test } from "@playwright/test";
+import type { BrowserContext, BrowserContextOptions } from "@playwright/test";
 import { createApp } from "../../server/src/app.ts";
 import { readConfig } from "../../server/src/config.ts";
 import type { ServerKysely } from "../../server/src/db/database.ts";
@@ -80,12 +80,16 @@ export async function createSession(
   }
 }
 
-/** A browser context signed in with `token`. */
-export async function device(browser: Browser, token: string, phone: boolean) {
-  const context = await browser.newContext({
-    ...(phone ? devices["Pixel 7"] : {}),
-    // browser.newContext doesn't apply the config's `use`.
-    baseURL: test.info().project.use.baseURL as string,
+/** A page in a profile of its own, signed in with `token`. */
+export async function device(
+  newProfile: (
+    options: BrowserContextOptions & { desktop?: boolean },
+  ) => Promise<BrowserContext>,
+  token: string,
+  phone: boolean,
+) {
+  const context = await newProfile({
+    desktop: !phone,
     extraHTTPHeaders: { Authorization: `Bearer ${token}` },
   });
   return context.newPage();

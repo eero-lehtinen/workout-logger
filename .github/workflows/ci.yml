@@ -70,6 +70,9 @@ jobs:
       - uses: ./.github/actions/node-setup
         with:
           playwright: "true"
+      # For the iphone project. With its libraries, which the runner image
+      # doesn't have.
+      - run: timeout 5m pnpm --filter @workout-logger/web exec playwright install --with-deps webkit
       - run: pnpm build
       - name: Check committed route tree is up to date
         run: git diff --exit-code -- apps/web/src/routeTree.gen.ts

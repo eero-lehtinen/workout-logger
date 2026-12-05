@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test.ts";
 
 test("one tab owns the database; another can take it and give it back", async ({
   page,

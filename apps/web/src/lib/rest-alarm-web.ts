@@ -1,9 +1,12 @@
 import type { AlarmRest, RestAlarm, RestAlarmHost } from "./rest-alarm.ts";
 import beepUrl from "./rest-beep.wav?url";
 
+const RESUME_TIMEOUT_MS = 3000;
+
 /**
- * The in-page alarm: a timeout, then Web Audio and vibration. It alerts only
- * while the page is visible; browsers throttle or freeze hidden pages.
+ * The in-page alarm: a timeout, then Web Audio and vibration. Browsers
+ * throttle or freeze hidden pages, so the alert can be late; a hidden page
+ * whose audio is stopped alerts when it becomes visible again.
  */
 export class WebRestAlarm implements RestAlarm {
   #host: RestAlarmHost | undefined;
@@ -12,6 +15,8 @@ export class WebRestAlarm implements RestAlarm {
   #audio: AudioContext | undefined;
   #sound: Promise<AudioBuffer | undefined> | undefined;
   #volume = 1;
+  /** Counts arms and disarms, to drop an alert that one of them outdated. */
+  #changes = 0;
 
   connect(host: RestAlarmHost, rest: AlarmRest | null) {
     this.#host = host;
@@ -27,6 +32,7 @@ export class WebRestAlarm implements RestAlarm {
 
   arm(endsAt: number, volume?: number) {
     if (volume !== undefined) this.#volume = volume;
+    this.#changes++;
     this.#unlockAudio();
     this.#endsAt = endsAt;
     this.#schedule();
@@ -35,14 +41,26 @@ export class WebRestAlarm implements RestAlarm {
   disarm() {
     clearTimeout(this.#timeout);
     this.#endsAt = null;
+    this.#changes++;
   }
 
   #schedule() {
     clearTimeout(this.#timeout);
     if (this.#endsAt === null) return;
     const delay = this.#endsAt - Date.now();
-    if (delay <= 0) this.#finish();
-    else this.#timeout = setTimeout(() => this.#finish(), delay);
+    if (delay <= 0) this.#due();
+    else this.#timeout = setTimeout(() => this.#due(), delay);
+  }
+
+  #due() {
+    // iOS stops a hidden page's audio, and it can't be resumed until the
+    // page is back. The rest stays armed, and the return alerts.
+    if (
+      document.visibilityState === "hidden" &&
+      this.#audio?.state !== "running"
+    )
+      return;
+    this.#finish();
   }
 
   preview(volume: number) {
@@ -54,7 +72,8 @@ export class WebRestAlarm implements RestAlarm {
   #finish() {
     this.#endsAt = null;
     navigator.vibrate?.([250, 120, 250, 120, 400]);
-    void this.#beep(this.#volume);
+    const changes = this.#changes;
+    void this.#beep(this.#volume, () => changes === this.#changes);
     this.#host?.finished();
   }
 
@@ -81,11 +100,23 @@ export class WebRestAlarm implements RestAlarm {
     }
   }
 
-  /** The same sound as the Android app's, scaled like its player volume. */
-  async #beep(volume: number) {
+  /**
+   * The same sound as the Android app's, scaled like its player volume.
+   * `wanted` is asked last, after the waits for the sound and the context.
+   */
+  async #beep(volume: number, wanted: () => boolean = () => true) {
     const audio = this.#audio;
     const sound = await this.#sound;
-    if (!audio || !sound || audio.state !== "running") return;
+    if (!audio || !sound) return;
+    // iOS stops the context while the page is in the background and leaves
+    // it stopped. A context that still needs a gesture never resolves.
+    if (audio.state !== "running") {
+      await Promise.race([
+        audio.resume().catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
+      ]);
+    }
+    if (audio.state !== "running" || !wanted()) return;
     const source = audio.createBufferSource();
     const gain = audio.createGain();
     source.buffer = sound;

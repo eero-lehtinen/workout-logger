@@ -24,6 +24,7 @@ import {
 import { wasmDriver } from "@workout-logger/core/wasm";
 import { seedCatalog } from "@workout-logger/exercises";
 import * as Comlink from "comlink";
+import { ensureTemporal } from "../lib/temporal.ts";
 
 // The pool directory and the database name never change: changing either
 // orphans every user's database (docs/architecture.md#vfs-configuration).
@@ -48,6 +49,7 @@ function opened(): Store {
 const api = {
   /** Opens, migrates, and seeds the database. Rejects if another context holds it. */
   async open(): Promise<{ deviceId: string }> {
+    await ensureTemporal();
     sqlite3 = await sqlite3InitModule();
     pool = await sqlite3.installOpfsSAHPoolVfs({
       directory: POOL_DIRECTORY,

@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
 import { ownServer } from "./server.ts";
+import { expect, type Page, test } from "./test.ts";
 
 /** A deploy whose only change is a marker in index.html. */
 async function deploy(webRoot: string) {

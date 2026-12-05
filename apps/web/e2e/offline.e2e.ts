@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { logSet, startWithExercise } from "./helpers.ts";
+import { expect, test } from "./test.ts";
 
 test("works offline after the first visit", async ({ page, context }) => {
   await page.goto("/");

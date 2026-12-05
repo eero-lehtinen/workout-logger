@@ -25,7 +25,7 @@ FitNotes gaps that this app addresses:
 | Usable on a PC screen | P0 | Logging is phone-first; history, routine editing, settings, and charts must also be comfortable on a desktop browser. See [architecture.md](architecture.md). |
 | Android app from the same UI codebase | P0 | Needed for a reliable rest timer alert and health data access. See [architecture.md](architecture.md#android). |
 | Sync between devices | P0 | Phone and web are both used from the start. See [sync.md](sync.md). |
-| iOS | - | Out of scope. |
+| iPhone, in Safari | P2 | The web app, installed to the Home Screen. No rest alert in the background, and no native app. See [architecture.md](architecture.md#iphone). |
 
 ## Accounts
 

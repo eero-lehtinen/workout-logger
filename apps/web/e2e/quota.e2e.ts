@@ -1,8 +1,8 @@
-import { expect, test } from "@playwright/test";
 import { createSession, device, withServerDb } from "./server.ts";
+import { expect, test } from "./test.ts";
 
 test("sync pauses at the daily limit and resumes when it is raised", async ({
-  browser,
+  newProfile,
 }) => {
   const { token, userId } = await createSession(
     `quota-${Date.now()}@example.com`,
@@ -14,7 +14,7 @@ test("sync pauses at the daily limit and resumes when it is raised", async ({
       .execute(),
   );
 
-  const phone = await device(browser, token, true);
+  const phone = await device(newProfile, token, true);
   await phone.goto("/settings");
   await expect(
     phone.getByText(/^Sync paused: today's upload limit is reached\./),

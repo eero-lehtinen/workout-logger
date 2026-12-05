@@ -109,6 +109,7 @@ pinned in `packageManager`). Run from the repo root.
 | `./gradlew assembleDebug` in `apps/android` | Debug APK (`gradlew.bat` on Windows). Needs JDK 21 and the Android SDK; see [docs/deployment.md](docs/deployment.md#android-releases). |
 
 - Story tests and e2e tests need Playwright's Chromium once per machine: `pnpm --filter @workout-logger/web exec playwright install chromium`.
+- The e2e tests also run in WebKit, as an iPhone, on Linux and macOS (`playwright install --with-deps webkit`). On Windows that project needs Docker: `apps/web/e2e/in-docker.sh` ([docs/architecture.md](docs/architecture.md#testing)). E2e tests import `test` from `e2e/test.ts`, not from `@playwright/test`.
 - Screens are built with `Screen` (fixed header, scrolling body, optional fixed footer); the window never scrolls. See [docs/architecture.md](docs/architecture.md).
 - New or changed screens get stories (`*.stories.tsx` next to the feature) built with `pageStory` and a fixture, at phone and PC widths. A story's `play` function is its test.
 - Workspace packages export their TypeScript sources directly; there is no per-package build step for `packages/*`.

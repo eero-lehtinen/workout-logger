@@ -1,13 +1,13 @@
-import { expect, test } from "@playwright/test";
 import { logSet, startWithExercise } from "./helpers.ts";
 import { createSession, device } from "./server.ts";
+import { expect, test } from "./test.ts";
 
 test("two devices of one account see each other's sets", async ({
-  browser,
+  newProfile,
 }) => {
   const { token } = await createSession(`sync-${Date.now()}@example.com`);
 
-  const phone = await device(browser, token, true);
+  const phone = await device(newProfile, token, true);
   await startWithExercise(phone, "bench barbell", /^Barbell Bench Press/);
   await logSet(phone, "100", "8");
   await phone.goto("/settings");
@@ -16,7 +16,7 @@ test("two devices of one account see each other's sets", async ({
   });
 
   // A new device bootstraps from the server's snapshot.
-  const pc = await device(browser, token, false);
+  const pc = await device(newProfile, token, false);
   await pc.goto("/");
   await expect(pc.getByText(/Running since/)).toBeVisible({ timeout: 15_000 });
   await pc.getByRole("link", { name: /Running since/ }).click();

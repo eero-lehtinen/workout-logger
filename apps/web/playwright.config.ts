@@ -33,7 +33,15 @@ export default defineConfig({
     // machine's language and the app follows it.
     locale: "en-US",
   },
-  projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
+  projects: [
+    { name: "phone", use: { ...devices["Pixel 7"] } },
+    // Safari's engine. Playwright's WebKit for Windows has no OPFS sync
+    // access handles, so the database can't open there; e2e/in-docker.sh
+    // runs this project on Windows.
+    ...(process.platform === "win32"
+      ? []
+      : [{ name: "iphone", use: { ...devices["iPhone 15"] } }]),
+  ],
   webServer: {
     // CI's e2e job runs `pnpm build` in the step before.
     command: `${process.env.CI ? "" : "pnpm build && "}pnpm --filter @workout-logger/server start`,

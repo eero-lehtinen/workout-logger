@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { logSet, startWithExercise } from "./helpers.ts";
+import { expect, test } from "./test.ts";
 
 test("logged sets survive a reload, and a delete can be undone", async ({
   page,

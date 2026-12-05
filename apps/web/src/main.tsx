@@ -12,6 +12,9 @@ import { requestPersistenceOnce } from "./lib/storage.ts";
 import { initTheme } from "./lib/theme.ts";
 import { AppRouterProvider, createAppRouter } from "./router.tsx";
 import "./styles.css";
+import { ensureTemporal } from "./lib/temporal.ts";
+
+await ensureTemporal();
 
 const route = routeBeforeSwitch();
 if (route) history.replaceState(null, "", route);
