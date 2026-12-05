@@ -20,7 +20,11 @@ export default defineMain({
   features: {
     sidebarOnboardingChecklist: false,
     menuOnboardingChecklist: false,
+    // Docgen feeds Controls and the args table, which page stories don't
+    // use, and TypeScript 7.0 has no compiler API for the server docgen.
+    docgenServer: false,
   },
+  typescript: { reactDocgen: false },
   viteFinal: (config) => ({
     ...config,
     define: {

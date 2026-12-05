@@ -13,6 +13,15 @@ permissions:
   esbuild:
     build: false
 
+# Patched majors for vulnerable transitive build-tool deps whose parents
+# haven't moved yet. Each parent only calls the API the newer major keeps:
+# tar.extract, globSync. Drop an entry once its parent depends on a fixed
+# version.
+overrides:
+  "@capacitor/cli>tar": ^8.0.2
+  "workbox-build>glob": ^14.0.7
+  "@joshwooding/vite-plugin-react-docgen-typescript>glob": ^14.0.7
+
 skills:
   dirs:
     - .claude/skills

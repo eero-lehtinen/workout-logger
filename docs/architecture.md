@@ -123,9 +123,9 @@ Principles:
 | Property tests | fast-check | Shrinking finds minimal failing sequences; used by the sync fuzz test. |
 | Reactive queries | TanStack Query + table-tag invalidation | See [client runtime](#reactive-queries). |
 | Android shell | Capacitor | Reuses the web UI unchanged. |
-| Android live updates | `@capawesome/capacitor-live-update` (pinned 8.8.1) | Downloads a zip of the web build from our own server and runs it from the same origin. See [live updates](#live-updates). |
+| Android live updates | `@capawesome/capacitor-live-update` (pinned 8.10.0) | Downloads a zip of the web build from our own server and runs it from the same origin. See [live updates](#live-updates). |
 | Server | Hono on Node (`hono`, `@hono/node-server`) | Small, typed, and portable across runtimes. In development Node runs the TypeScript sources by stripping types; the image runs a bundle. |
-| Auth | Better Auth (pinned 1.7.18), Google sign-in (GitHub behind a flag) | TypeScript auth library with Hono and Kysely/SQLite support, a bearer-token plugin for the native app, and an API-key plugin for the CLI once it is built. See [accounts.md](accounts.md#login). |
+| Auth | Better Auth (pinned 1.7.29), Google sign-in (GitHub behind a flag) | TypeScript auth library with Hono and Kysely/SQLite support, a bearer-token plugin for the native app, and an API-key plugin for the CLI once it is built. See [accounts.md](accounts.md#login). |
 | Hosting | Owner's VPS under Dokploy, behind a Cloudflare Tunnel | See [deployment.md](deployment.md). |
 | Server storage | SQLite file on a Docker volume (better-sqlite3 via Kysely) | Same engine as the clients. No platform row limits. Kysely's migrator for the server's tables. |
 | Server jobs | `croner` | In-process cron with overrun protection; the daily DB copy. |
@@ -363,7 +363,7 @@ The Android app downloads newer web builds from the server and runs them instead
 - **Storage.** At most two bundles stay on the phone: the running one and the one waiting. Installing an APK makes Capacitor start from the APK's web build again.
 - **Integrity.** The plugin verifies the zip's RSA-SHA256 signature against a public key in the Capacitor config before unpacking. The app validates the version string, because it becomes a directory name.
 
-**Plugin choice.** Checked against the 8.8.1 docs and Android source:
+**Plugin choice.** Checked against the 8.10.0 Android source and the docs:
 
 - `@capawesome/capacitor-live-update`, chosen:
   - MIT, supports Capacitor 8, actively released.

@@ -20,7 +20,7 @@ The owner account is created once with a server command, never by sign-up. See
 
 ## Login
 
-- **Library:** Better Auth, pinned (1.7.18; the server also uses `@better-auth/core`'s IP normalization, pinned to the same version), mounted in the Hono server at `/api/auth/*`, storing its tables (`user`, `session`, `account`, `verification`) in the server SQLite database through its Kysely adapter. Its plugin packaging changes between minor versions (e.g. the API-key plugin moved to `@better-auth/api-key`), so check its docs before upgrading.
+- **Library:** Better Auth, pinned (1.7.29; the server also uses `@better-auth/core`'s IP normalization, pinned to the same version), mounted in the Hono server at `/api/auth/*`, storing its tables (`user`, `session`, `account`, `verification`) in the server SQLite database through its Kysely adapter. Its plugin packaging changes between minor versions (e.g. the API-key plugin moved to `@better-auth/api-key`), so check its docs before upgrading.
   - Its admin plugin is not used: it brings its own `admin` role, needs custom access control for `owner`, and covers only users and bans. The [admin page](#admin-page) is hand-built.
   - The role is an extra `role` column on `user` (`owner` or `user`), which sign-in can't set. `disabled` is another such column.
 - **Method:** Google sign-in. There are no passwords, so no password storage, reset links, or email sending.
