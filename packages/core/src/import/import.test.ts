@@ -168,6 +168,10 @@ describe("dates", () => {
     expect(fittingDateFormats(["3/4/2026", "6/25/2026"])).toEqual(["mdy"]);
     expect(fittingDateFormats(["3.4.2026"])).toEqual(["dmy"]);
     expect(fittingDateFormats(["soon"])).toEqual([]);
+    expect(fittingDateFormats(["3.4.2026", "5.4.2026", "soon"])).toEqual([
+      "dmy",
+    ]);
+    expect(fittingDateFormats(["3/4/2026", "soon", "n/a"])).toEqual([]);
     expect(fittingDateFormats([""])).toEqual([]);
   });
 

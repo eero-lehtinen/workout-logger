@@ -111,16 +111,20 @@ export function parseDate(text: string, format: DateFormat): ParsedDate | null {
 }
 
 /**
- * The notations every one of `samples` can be read in, empty ones aside.
- * Two results mean the file doesn't say whether the day or the month comes
- * first, and the user must.
+ * The notations that read the most of `samples`, empty ones aside, when
+ * that is more than half of them: a file with a few unreadable dates still
+ * has a notation, and those lines are reported as invalid. Two results mean
+ * the file doesn't say whether the day or the month comes first, and the
+ * user must.
  */
 export function fittingDateFormats(samples: readonly string[]): DateFormat[] {
   const filled = samples.filter((s) => s.trim() !== "");
-  if (filled.length === 0) return [];
-  return DATE_FORMATS.filter((format) =>
-    filled.every((s) => parseDate(s, format) !== null),
+  const read = DATE_FORMATS.map(
+    (format) => filled.filter((s) => parseDate(s, format) !== null).length,
   );
+  const most = Math.max(...read);
+  if (most * 2 <= filled.length) return [];
+  return DATE_FORMATS.filter((_, i) => read[i] === most);
 }
 
 /**
