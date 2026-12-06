@@ -21,7 +21,7 @@ export const privacy = {
       "Kirjautuminen ottaa synkronoinnin käyttöön. Palvelin tallentaa silloin:",
     account:
       "Nimesi, sähköpostiosoitteesi, profiilikuvasi osoitteen ja tilisi tunnisteen Googlelta sekä Googlen niiden mukana antamat kirjautumistunnisteet.",
-    data: "Kaiken, mitä kirjaat sovellukseen: ohjelmat, treenit, sarjat, muistiinpanot ja asetukset.",
+    data: "Kaiken, mitä kirjaat sovellukseen: ohjelmat, treenit, sarjat, muistiinpanot, asetukset ja kehon mittaukset, kuten painon, rasvaprosentin ja ympärysmitat, kirjasitpa ne käsin, toitpa ne tiedostosta tai lukipa sovellus ne Health Connectista.",
     signIns:
       "Jokaisesta kirjautumisesta: ajankohdan sekä selaimella kirjauduttaessa IP-osoitteen ja selaimen ja käyttöjärjestelmän version.",
     usage:
@@ -34,7 +34,7 @@ export const privacy = {
     account:
       "Nimeäsi, sähköpostiosoitettasi ja Google-tilisi tunnistetta käytetään kirjautumiseen ja tilisi erottamiseen muista. Pyytämäsi tili ei toimi ilman niitä (tietosuoja-asetuksen 6 artiklan 1 kohdan b alakohta).",
     consent:
-      "Treenitietojasi käytetään vain laitteidesi synkronointiin ja synkronoitujen tietojen varmuuskopiointiin. Ne voivat kertoa jotain terveydestäsi, joten palvelin tallentaa ne vain suostumuksellasi, jonka annat kirjautuessasi (6 artiklan 1 kohdan a alakohta ja 9 artiklan 2 kohdan a alakohta).",
+      "Treenitietojasi ja kehon mittauksiasi käytetään vain laitteidesi synkronointiin ja synkronoitujen tietojen varmuuskopiointiin. Kehon mittaukset ovat terveyttäsi koskevia tietoja, ja treenitiedotkin voivat kertoa siitä jotain, joten palvelin tallentaa ne vain suostumuksellasi, jonka annat kirjautuessasi (6 artiklan 1 kohdan a alakohta ja 9 artiklan 2 kohdan a alakohta).",
     withdraw:
       "Voit perua suostumuksesi milloin tahansa poistamalla tilisi tai pyytämällä sitä sähköpostitse, jos et pääse kirjautumaan. Peruminen ei vaikuta sitä ennen tehdyn käsittelyn lainmukaisuuteen. Tilin voi luoda 13 vuotta täyttänyt.",
     misuse:

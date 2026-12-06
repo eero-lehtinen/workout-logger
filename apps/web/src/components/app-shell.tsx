@@ -14,6 +14,7 @@ import {
   useLayoutEffect,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { historyTabPath } from "../features/body/view-switch.tsx";
 import { KeepScreenAwake } from "../features/session/keep-screen-awake.tsx";
 import { RestBar } from "../features/session/rest-bar.tsx";
 import { useRunningSession } from "../features/session/running.ts";
@@ -118,7 +119,7 @@ function useTabClick() {
   return (tab: Tab) => (e: MouseEvent) => {
     if (!isPlainClick(e)) return;
     e.preventDefault();
-    void switchTab(tab);
+    void switchTab(tab, tab === "/history" ? historyTabPath() : tab);
   };
 }
 

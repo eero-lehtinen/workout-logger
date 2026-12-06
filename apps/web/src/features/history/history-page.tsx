@@ -12,6 +12,7 @@ import { Empty, PageHeader, Screen } from "../../components/page.tsx";
 import { useDbQuery } from "../../db/react.tsx";
 import { dateFormat, deviceTimeZone, todayIso } from "../../lib/format.ts";
 import { useNow } from "../../lib/use-now.ts";
+import { HistoryViewSwitch } from "../body/view-switch.tsx";
 import { SessionRow, spansRoutines } from "../session/session-row.tsx";
 import { FrequencySection } from "./frequency-section.tsx";
 import { MonthCalendar, monthGrid } from "./month-calendar.tsx";
@@ -39,7 +40,11 @@ export function HistoryPage() {
 
   return (
     <Screen
-      header={<PageHeader title={t("history.title")} />}
+      header={
+        <PageHeader title={t("history.title")}>
+          <HistoryViewSwitch view="training" />
+        </PageHeader>
+      }
       scrollId="history"
     >
       {stats.sessions.length === 0 ? (

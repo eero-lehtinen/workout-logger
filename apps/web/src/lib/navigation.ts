@@ -93,9 +93,14 @@ export type Tab = "/" | "/history" | "/routines" | "/exercises" | "/settings";
 
 /**
  * Opens a tab with the history reset to Today, then the tab: back from any
- * tab goes to Today, and back from Today leaves the app.
+ * tab goes to Today, and back from Today leaves the app. `to` is the screen
+ * of the tab to open, for a tab with several views.
  */
-export async function switchTab(router: Navigator, tab: Tab) {
+export async function switchTab(
+  router: Navigator,
+  tab: Tab,
+  to: NavigateOptions["to"] = tab,
+) {
   const { history } = router;
   // A dialog that just closed may still be leaving its entry.
   await settled(history);
@@ -105,7 +110,7 @@ export async function switchTab(router: Navigator, tab: Tab) {
     history.go(1 - index);
     await settled(history);
     if (history.location.state.from === "/") {
-      await router.navigate({ to: tab, replace: true });
+      await router.navigate({ to, replace: true });
       return;
     }
   }
@@ -123,12 +128,12 @@ export async function switchTab(router: Navigator, tab: Tab) {
     history.replace("/");
     history.flush();
   }
-  await router.navigate({ to: tab });
+  await router.navigate({ to });
 }
 
 export function useSwitchTab() {
   const router = useRouter();
-  return (tab: Tab) => switchTab(router, tab);
+  return (tab: Tab, to?: NavigateOptions["to"]) => switchTab(router, tab, to);
 }
 
 /** A click that the app handles, not one that opens a new tab or window. */

@@ -6,6 +6,7 @@ import { Confirm } from "../../components/sheet.tsx";
 import { toasts } from "../../components/toasts.tsx";
 import { useDbQuery } from "../../db/react.tsx";
 import { signIn, signOut, useAccount } from "../../lib/account.ts";
+import { rememberMeasurementConsent } from "../../lib/measurement-consent.ts";
 import { ownerWarning, useOwnerStatus } from "../../lib/server-status.ts";
 import {
   PROVIDER_NAMES,
@@ -128,6 +129,8 @@ function SignInButtons(props: { disabled: boolean }) {
           onClick={async () => {
             setBusy(true);
             try {
+              // The checkbox that enabled this button names measurements.
+              rememberMeasurementConsent();
               await signIn(provider);
             } catch (error) {
               toasts.add({

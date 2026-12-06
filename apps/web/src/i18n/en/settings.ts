@@ -3,6 +3,8 @@ export const settings = {
   units: {
     title: "Units and weight step",
     weightUnit: "Weight unit",
+    lengthUnit: "Length unit",
+    lengthUnitHint: "For body measurements such as a waist.",
     weightStep: "Weight step",
     weightStepWithUnit: "Weight step ({{unit}})",
     weightStepHint: "The +/− step, unless an exercise sets its own.",
@@ -67,7 +69,7 @@ export const settings = {
       "Your sign-in expired. Sign in again to keep syncing; nothing logged here is lost.",
     signInHint: "Sign in to sync your devices.",
     consent:
-      "I consent to the server storing my workout data, which can say something about my health, as the <privacy>privacy notice</privacy> describes.",
+      "I consent to the server storing my workout data and body measurements, which can say something about my health, as the <privacy>privacy notice</privacy> describes.",
     signIn: "Sign in",
     signInWith: "Sign in with {{provider}}",
     signInFailed: "Couldn't start sign-in",

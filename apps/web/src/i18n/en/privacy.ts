@@ -17,7 +17,7 @@ export const privacy = {
     intro: "Signing in turns on sync. The server then stores:",
     account:
       "Your name, email address, profile picture address, and account id from Google, and the sign-in tokens Google issues with them.",
-    data: "Everything you log in the app: routines, sessions, sets, notes, and settings.",
+    data: "Everything you log in the app: routines, sessions, sets, notes, settings, and body measurements such as weight, body fat, and circumferences, whether you type them, import them from a file, or let the app read them from Health Connect.",
     signIns:
       "For each sign-in: when it was made and, when it was made in a browser, the IP address and the browser and system version.",
     usage:
@@ -30,7 +30,7 @@ export const privacy = {
     account:
       "Your name, email address, and Google account id are used to sign you in and to tell your account from others. The account you ask for can't work without them (GDPR article 6(1)(b)).",
     consent:
-      "Your workout data is used only to sync your devices and to back up what they have synced. It can say something about your health, so the server stores it only with your consent, which you give when you sign in (articles 6(1)(a) and 9(2)(a)).",
+      "Your workout data and body measurements are used only to sync your devices and to back up what they have synced. Body measurements are data about your health, and workout data can say something about it too, so the server stores them only with your consent, which you give when you sign in (articles 6(1)(a) and 9(2)(a)).",
     withdraw:
       "You can withdraw your consent at any time by deleting your account, or by asking by email if you can't sign in. That doesn't affect the lawfulness of what was done before. Accounts are for people aged 13 or over.",
     misuse:

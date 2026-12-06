@@ -1,6 +1,7 @@
 import type { en } from "../en/index.ts";
 import type { Messages } from "../messages.ts";
 import { admin } from "./admin.ts";
+import { body } from "./body.ts";
 import { common } from "./common.ts";
 import { exercises } from "./exercises.ts";
 import { format } from "./format.ts";
@@ -15,6 +16,7 @@ import { ui } from "./ui.ts";
 
 export const fi = {
   admin,
+  body,
   common,
   exercises,
   format,

@@ -180,13 +180,17 @@ Settings lists the resets newest first; removing one offers undo.
 
 ## Measurements (custom data)
 
-A page for tracking body data and other quantities next to training data.
+The Body view of the History tab tracks body data and other quantities next
+to training data. A switch at the top of the tab changes between Training
+(the calendar and frequency) and Body; the tab opens in the view the device
+showed last.
 
 | Feature | Priority | Notes |
 | --- | --- | --- |
-| Built-in body weight metric | P1 | |
-| User-defined metrics with a unit, e.g. biceps circumference (cm) | P1 | |
-| Manual entry with date/time and a note; edit, delete | P1 | |
+| Built-in metrics | P1 | Body weight, body fat, lean body mass, and the usual circumferences (neck, shoulders, chest, waist, hips; upper arm, forearm, thigh, and calf per side). The Body view lists only metrics that have measurements: latest value, date, change over the history period, and a sparkline. "Add metric" offers the rest. |
+| User-defined metrics with a unit, e.g. wrist circumference (cm) | P1 | Kilograms and centimetres are stored as such and shown in the weight and length units of Settings (the length unit, cm or in, follows the weight unit until it is set); any other unit is shown as typed, and values may be negative. A metric keeps the unit it was created with, since the stored numbers wouldn't follow a change. A metric can be renamed, reordered, archived (hidden, values kept, back through "Add metric"), and deleted with undo. |
+| Left and right | P1 | A metric measured on both sides has two fields per entry, either of which can stay empty, a line per side in its chart, and both latest values in its row. The side is on the measurement, so one metric holds both. |
+| Manual entry with date/time and a note; edit, delete | P1 | One sheet takes a whole measuring session: a time and a field per listed metric, saved as one undoable step. The metric's screen lists its measurements with their source; tapping one edits its value, side, time, and note, or deletes it with undo. |
 | Body weight import from Android Health Connect | P1 (Android) | Incremental and idempotent. See [architecture.md](architecture.md#health-connect). Imported values sync to other devices like any data. |
 | Combined chart: any number of series on a shared time axis | P1 | Series can be metrics or derived training series (e1RM of an exercise, weekly weighted sets of a muscle, session count). Two display modes: stacked panels with a shared crosshair, or one overlaid panel with each series normalized to % change from the range start. |
 | Smoothing (moving average) per series | P1 | Daily body weight is noisy. |

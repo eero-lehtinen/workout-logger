@@ -1,4 +1,5 @@
 import { admin } from "./admin.ts";
+import { body } from "./body.ts";
 import { common } from "./common.ts";
 import { exercises } from "./exercises.ts";
 import { format } from "./format.ts";
@@ -14,6 +15,7 @@ import { ui } from "./ui.ts";
 /** The source language: every other language has exactly these keys. */
 export const en = {
   admin,
+  body,
   common,
   exercises,
   format,

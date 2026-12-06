@@ -166,7 +166,8 @@ sync/        HLC, ids, protocol types, client push/pull/apply, the sync run
              (syncOnce) and its HTTP transport, account binding, clock repair
 sync/server/ server push/pull/snapshot, shared with apps/server
 domain/      pure functions: e1RM, markers, prefill, next day, session end, units,
-             calendar dates, history series and records, frequency stats
+             calendar dates, history series and records, frequency stats,
+             time series (smoothing, % change), chart series references
 queries/     read queries for the UI, each tagged with the tables it reads
 commands/    domain writes for the UI, each one write transaction
 settings.ts  setting keys, defaults, and validation
@@ -244,8 +245,11 @@ session_exercise  (id, session_id, slot_id?, exercise_id, position, notes)
 set_log           (id, session_exercise_id, position, logged_at,
                    weight_kg?, reps?, duration_s?, distance_m?)
 
-metric            (id, name, unit, builtin_key?, position, archived)
-measurement       (id, metric_id, measured_at, value, source, external_id?, note)
+metric            (id, name, unit, builtin_key?, position, archived, sided)
+measurement       (id, metric_id, measured_at, value, source, external_id?, note, side?)
+                  -- side: left | right, or null
+chart_view        (id, name, position, mode, series_json)
+                  -- mode: stacked | overlay
 
 setting           (id = key, value_json)
 ```
@@ -262,7 +266,11 @@ Notes:
 - Editing a routine never rewrites past sessions. History queries go by `exercise_id`.
 - The `set_log` columns are deliberately minimal. There are no set types (warm-up, superset, drop set), RPE, or per-set notes.
 - e1RM, set records, PRs, and weighted sets are computed by queries, not stored. If they get slow, cache them in a local table that is not synced.
-- Built-in exercises, muscles, and the body weight metric use deterministic ids and HLCs, so every device seeds identical rows. Seeding never overwrites user edits ([sync.md](sync.md#deterministic-writes)).
+- Built-in exercises, muscles, and metrics use deterministic ids and HLCs, so every device seeds identical rows. Seeding never overwrites user edits ([sync.md](sync.md#deterministic-writes)).
+- **Metric units.** `metric.unit` is free text. Values of a `kg` metric are stored in kg and shown in the weight unit; values of a `cm` metric are stored in cm and shown in the `length_unit` setting (cm or in, by default following the weight unit). Any other unit is shown as written. Conversion happens only in the UI (`metricDisplayUnit`, `fromMetricUnit`, `toMetricUnit`).
+- **Left and right.** A `sided` metric holds both sides, and each measurement names its side. A measurement without a side stays valid on a sided metric (an older import, or a metric made sided later) and forms a series of its own. Making a metric unsided again rewrites nothing: the sides stay on its measurements and are ignored.
+- **A measurement's day** is the local date of `measured_at` in the device's current zone. `measurement` has no `tz`: nothing is derived per day.
+- **Chart views.** A `chart_view` row is one named, saved chart: its mode and, in `series_json`, an array of series references (`SeriesRef` in `core`: a metric with a side, or an exercise with a per-session history metric), each with its smoothing window in days. A row per view, so edits to different views on two devices both survive. A reference whose metric or exercise is missing or deleted is skipped on read and leaves the row at the next edit; an entry that doesn't parse is dropped the same way. At most 6 series, the size of the chart palette.
 - Every exercise has at least one primary muscle (factor 1.0). The editor enforces this, because frequency stats count primary muscles.
 
 ## Units and rounding
@@ -276,6 +284,7 @@ The weight unit is a per-user display setting. Storage is always kg.
   - The +/- buttons snap to the nearest multiple of the step first, then step. A converted 220.46 lb becomes 225 after +, not 225.46.
 - **Prefill.** The prefilled weight is kept unrounded and shown in display units with at most 2 decimals, not snapped to the weight step. If the unit changed since the value was logged, it shows as e.g. 220.46 lb; the first +/- press snaps it.
 - **Comparisons** for set records and PRs run on kg values with a small epsilon (1e-6). Unit conversion then cannot create false records.
+- **Measurements.** A metric whose unit is `kg` or `cm` converts the same way, to the weight unit and to the length unit (`length_unit`: cm or in, by default following the weight unit), 1 in = 2.54 cm, shown with at most 2 decimals and changes with 1. Any other unit is shown as stored. An edited measurement writes its value only when the text changed, so opening and saving one doesn't round it.
 
 ## Client runtime
 
@@ -383,6 +392,7 @@ to the WebView's history) walks the history the app builds, so the app keeps
 that history short and free of loops:
 
 - **Tabs** (`switchTab` in `lib/navigation.ts`) leave Today, then the tab: back from a tab goes to Today, back from Today leaves the app. Switching goes back through the history to the entry after Today and replaces it with the tab.
+- **Views of a tab.** The History tab has two views, Training (`/history`) and Body (`/history/body`), with a switch at the top of both (`HistoryViewSwitch`). Switching replaces the entry, so back still leaves the tab in one step. The tab opens at the view the device showed last, a device preference: the tab's click passes that path to `switchTab`. A URL opened directly is not redirected. Both paths highlight the History tab.
 - **Back arrows** (`goBack`) go back through the history when the screen was opened from the arrow's target, so the target keeps its filters and scroll position. Otherwise they replace the screen with the target, never push it. Returning after a save or a delete works the same way.
 - **Dialogs** (`Sheet`, `FullScreen`, `Confirm`, through `useCloseOnBack`) push an entry for the same URL while open, so back closes the dialog instead of leaving the screen. Closing a dialog any other way goes back over its entry.
 - **Screens that stand in for another** replace it instead of pushing: a new session replaces the start screen, a substituted exercise the one it replaced.
@@ -541,7 +551,7 @@ Not tested with the navigation-guidance usage: any of the cases above, the alert
 
 ### Health Connect
 
-Not built yet ([future work](implementation-plan.md#future-work)).
+Not built yet. [plans/measurements.md](plans/measurements.md#health-connect) has the current design, which replaces the plugin candidates and the record-id-based row id below, and the results of the spike: a sideloaded app gets the read permissions and history access.
 
 - Read body weight records through a Capacitor health plugin. Candidates: Capawesome Health, `@capgo/capacitor-health`. Requires the `READ_WEIGHT` permission.
 - Health Connect limits reads to about 30 days of history unless the user also grants history access. Request it for the first import.
@@ -612,6 +622,6 @@ from, where the dataset has one.
 - The muscle list has 19 muscles in 6 groups: Chest, Back, Shoulders, Arms, Legs, Core.
 - Names are what people call the exercise in a gym: `Barbell Curl`, `Lat Pulldown`, `Leg Press`, `Back Squat`. Equipment (Barbell, Dumbbell, EZ Bar, Cable, Machine, Smith) comes first, and only when the catalog has the same movement with other equipment (`Barbell Bench Press`, `Dumbbell Bench Press`, `Smith Bench Press`) or when the name is unclear without it (`Cable Pull-Through`). Search matches words in any order, so variants are found together without a movement-first name. English, Title Case, singular, hyphenated compounds.
 - Keys (`barbell_bench_press`) are permanent: ids derive from them, and the owner's FitNotes mapping refers to them. Renaming an exercise doesn't change its key.
-- The body weight metric is the only built-in metric.
+- Built-in metrics (`METRICS`): body weight, body fat, lean body mass, and circumferences (neck, shoulders, chest, waist, hips, and the sided upper arm, forearm, thigh, and calf). New ones are appended, since list positions follow the order.
 - `seedCatalog(store)` writes everything as deterministic rows ([sync.md](sync.md#deterministic-writes)) and is safe to run on every start.
 - Built-in routines (`ROUTINES`) are catalog data, not seeded rows. Adding one runs `createRoutineWithDays`, which writes a new routine with UUIDv7 ids, so the user owns it and catalog changes never touch it.

@@ -1,5 +1,5 @@
 import type { SetValues } from "@workout-logger/core";
-import { exerciseId } from "@workout-logger/exercises";
+import { exerciseId, metricId } from "@workout-logger/exercises";
 import type { MemoryDb } from "../db/memory.ts";
 
 const MIN = 60_000;
@@ -379,6 +379,56 @@ export const afterRecordReset: Fixture = async (db) => {
   await db.run("addRecordReset", { date: isoDaysAgo(4) });
   await db.run("addRecordReset", { date: isoDaysAgo(60) });
   return ids;
+};
+
+/**
+ * A year of body weight nearly every morning, a waist every other week, an
+ * upper arm on both sides monthly, and a calf measured only on the right.
+ * The values follow formulas, so every run draws the same charts.
+ */
+export const withMeasurements: Fixture = async (db) => {
+  const now = Date.now();
+  const wobble = (i: number, size: number) => {
+    const hash = Math.sin(i * 12.9898) * 43758.5453;
+    return Math.round((hash - Math.floor(hash) - 0.5) * 2 * size * 10) / 10;
+  };
+  await db.store.write(async (w) => {
+    const add = (
+      key: string,
+      daysAgo: number,
+      value: number,
+      side: "left" | "right" | null = null,
+    ) =>
+      w.insert("measurement", {
+        metric_id: metricId(key),
+        measured_at: now - daysAgo * DAY - 5 * 60 * MIN,
+        value,
+        source: "manual",
+        note: "",
+        side,
+      });
+    for (let d = 364; d >= 0; d--) {
+      if (d % 9 === 4) continue;
+      await add("body_weight", d, 78 + (d / 364) * 4 + wobble(d, 0.6));
+    }
+    for (let d = 350; d >= 0; d -= 14) {
+      await add("waist", d, 84 + (d / 350) * 5 + wobble(d, 0.4));
+    }
+    for (let d = 330; d >= 0; d -= 30) {
+      await add("upper_arm", d, 36.5 - (d / 330) * 1.5, "left");
+      await add("upper_arm", d, 37 - (d / 330) * 1.5, "right");
+    }
+    for (const d of [200, 100, 0]) {
+      await add("calf", d, 38 + (200 - d) / 200, "right");
+    }
+  });
+  return {};
+};
+
+/** `withMeasurements` next to three weeks of training. */
+export const withMeasurementsAndHistory: Fixture = async (db) => {
+  await withMeasurements(db);
+  return withHistory(db);
 };
 
 function isoDaysAgo(days: number): string {

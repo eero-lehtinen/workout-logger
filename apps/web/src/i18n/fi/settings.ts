@@ -6,6 +6,8 @@ export const settings = {
   units: {
     title: "Yksiköt ja painoaskel",
     weightUnit: "Painoyksikkö",
+    lengthUnit: "Pituusyksikkö",
+    lengthUnitHint: "Kehon mitoille, kuten vyötärölle.",
     weightStep: "Painoaskel",
     weightStepWithUnit: "Painoaskel ({{unit}})",
     weightStepHint:
@@ -74,7 +76,7 @@ export const settings = {
       "Kirjautumisesi on vanhentunut. Kirjaudu uudelleen, niin synkronointi jatkuu. Tällä laitteella kirjatut tiedot säilyvät.",
     signInHint: "Kirjaudu, niin voit synkronoida laitteesi.",
     consent:
-      "Annan suostumukseni siihen, että palvelin tallentaa treenitietoni, jotka voivat kertoa jotain terveydestäni, <privacy>tietosuojaselosteen</privacy> mukaisesti.",
+      "Annan suostumukseni siihen, että palvelin tallentaa treenitietoni ja kehon mittaukseni, jotka voivat kertoa jotain terveydestäni, <privacy>tietosuojaselosteen</privacy> mukaisesti.",
     signIn: "Kirjaudu sisään",
     signInWith: "Kirjaudu sisään {{provider}}-tilillä",
     signInFailed: "Kirjautumista ei voitu aloittaa",
