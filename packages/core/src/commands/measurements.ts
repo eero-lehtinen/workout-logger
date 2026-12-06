@@ -48,6 +48,68 @@ export const logMeasurements = defineCommand(
   },
 );
 
+/** A row of a file import, with the id `planImport` derived for it. */
+export interface ImportedMeasurement extends MeasurementEntry {
+  id: string;
+  at: number;
+}
+
+/**
+ * Writes the rows of a file import, and first the metrics the file needed
+ * made; an archived metric that gets rows is brought back. One transaction,
+ * so one undo takes the whole file back. A row whose
+ * id exists is replaced, also a deleted one: the ids derive from metric,
+ * side, and time, so a file imported again lands on its own rows.
+ */
+export const importMeasurements = defineCommand(
+  async (
+    w,
+    args: {
+      newMetrics: readonly ({ id: string } & MetricFields)[];
+      rows: readonly ImportedMeasurement[];
+    },
+  ): Promise<number> => {
+    for (const metric of args.newMetrics) {
+      await w.insert("metric", {
+        id: metric.id,
+        name: metric.name.trim(),
+        unit: metric.unit.trim(),
+        builtin_key: null,
+        position: await appendPosition(w, "metric", null, null),
+        archived: 0,
+        sided: metric.sided ? 1 : 0,
+      });
+    }
+    // An archived metric is hidden, and so would be what was just imported.
+    const used = [...new Set(args.rows.map((row) => row.metricId))];
+    const archived =
+      used.length === 0
+        ? []
+        : await w.db
+            .selectFrom("metric")
+            .select("id")
+            .where("id", "in", used)
+            .where("archived", "=", 1)
+            .where("deleted", "=", 0)
+            .execute();
+    for (const { id } of archived) {
+      await w.update("metric", id, { archived: 0 });
+    }
+    for (const row of args.rows) {
+      check(row.at, row.value);
+      await w.put("measurement", row.id, {
+        metric_id: row.metricId,
+        measured_at: row.at,
+        value: row.value,
+        source: "import",
+        note: row.note?.trim() ?? "",
+        side: row.side,
+      });
+    }
+    return args.rows.length;
+  },
+);
+
 /** The source stays: an edited import is still an import, by its HLC the user's. */
 export const updateMeasurement = defineCommand(
   async (

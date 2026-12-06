@@ -172,6 +172,8 @@ queries/     read queries for the UI, each tagged with the tables it reads
 commands/    domain writes for the UI, each one write transaction
 settings.ts  setting keys, defaults, and validation
 snapshot/    snapshot file export and import (merge or replace)
+import/      measurements from a CSV or TSV file: parse, suggest a mapping
+             of columns to metrics, plan the rows against the stored ones
 api.ts       runQuery / runCommand: the dispatch the DB worker exposes
 testing.ts   in-memory store and server, migration fixture helpers
 ```
@@ -194,7 +196,10 @@ routes/      TanStack Router file routes; thin, they preload their screen's
 ```
 
 Entry points: `@workout-logger/core` (browser-safe), `/node` (better-sqlite3
-driver), `/wasm` (sqlite-wasm driver), `/sync-server`, `/testing`.
+driver), `/wasm` (sqlite-wasm driver), `/sync-server`, `/testing`, and
+`/import`, which only the import screen's route loads, so its CSV parser
+(`papaparse`) stays out of the app's first load. The import functions are
+pure (file text and a mapping in, rows and counts out), for the CLI to reuse.
 
 `apps/server/src`:
 

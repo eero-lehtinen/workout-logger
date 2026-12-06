@@ -211,6 +211,47 @@ export const metricDetail = defineQuery(
   },
 );
 
+/** A measurement as stored, deleted or not, for comparing with a file. */
+export interface StoredMeasurement {
+  id: string;
+  metricId: string;
+  at: number;
+  value: number;
+  side: MeasurementSide | null;
+  note: string;
+  deleted: boolean;
+}
+
+/**
+ * Every stored measurement of the given metrics, tombstones included: an
+ * import compares its rows with them (`planImport`), and a row whose
+ * earlier import was undone counts as new.
+ */
+export const storedMeasurements = defineQuery(
+  ["measurement"],
+  async (
+    db,
+    args: { metricIds: readonly string[] },
+  ): Promise<StoredMeasurement[]> => {
+    if (args.metricIds.length === 0) return [];
+    const rows = await db
+      .selectFrom("measurement")
+      .select(["id", "metric_id", "measured_at", "value", "side", "note"])
+      .select("deleted")
+      .where("metric_id", "in", [...args.metricIds])
+      .execute();
+    return rows.map((row) => ({
+      id: row.id,
+      metricId: row.metric_id,
+      at: row.measured_at,
+      value: row.value,
+      side: row.side,
+      note: row.note,
+      deleted: row.deleted === 1,
+    }));
+  },
+);
+
 /** A series of a view with what its chip and axis show. */
 export type ResolvedSeries = ViewSeries &
   (

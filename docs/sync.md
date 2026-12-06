@@ -207,6 +207,7 @@ HLC are derived from the source:
 | Built-in catalog (muscles, exercises, metrics) | UUIDv5(`muscle:<key>`, `exercise:<key>`, `exercise_muscle:<exercise key>:<muscle key>`, `metric:<key>`) | `CATALOG_WALL`, fixed at 2026-11-10; the counter is `CATALOG_REVISION` | `seed` |
 | Health Connect record (not built yet) | UUIDv5(HC record id) | Record's last-modified time | `hc` |
 | FitNotes import | UUIDv5(FitNotes natural key; see [fitnotes-import.md](fitnotes-import.md#ids)) | Conversion time; see [fitnotes-import.md](fitnotes-import.md#importing) | `fitnotes` |
+| Measurement file import | UUIDv5(`<metric id>:<side or empty>:<measured_at>`) | The device's clock | The device |
 
 Each source has its own fixed UUIDv5 namespace (`ID_NAMESPACES` in `core`), so
 keys from different sources can't collide. The namespaces never change.
@@ -217,6 +218,14 @@ FitNotes rows are made by the conversion script and reach the device as a
 snapshot file, through Import snapshot: Merge applies them with plain LWW, so
 a newer conversion overwrites edits made in the app, and Replace re-stamps
 them with the device's clock ([fitnotes-import.md](fitnotes-import.md#importing)).
+
+A measurement file import (CSV or TSV) has deterministic ids only. It is one
+user action on one device, so it writes through the ordinary write API as
+one undoable transaction: the newer file wins over an older one and over
+earlier edits of the same rows. The id makes importing a file again land on
+its own rows, and rows equal to the stored ones are not written, so a second
+import pushes nothing. A row deleted in the app comes back if its file is
+imported again.
 
 The catalog seed, and later the Health Connect import, write through
 `writeDeterministic`, which is not undoable. The rules:

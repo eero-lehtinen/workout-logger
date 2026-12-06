@@ -46,6 +46,7 @@ export const COMMANDS = {
   logMeasurements: measurements.logMeasurements,
   updateMeasurement: measurements.updateMeasurement,
   deleteMeasurement: measurements.deleteMeasurement,
+  importMeasurements: measurements.importMeasurements,
   createMetric: measurements.createMetric,
   updateMetric: measurements.updateMetric,
   moveMetric: measurements.moveMetric,
@@ -72,6 +73,7 @@ export {
 } from "./exercises.ts";
 export {
   type ChartViewFields,
+  type ImportedMeasurement,
   InvalidMeasurementError,
   type MeasurementEntry,
   type MetricFields,

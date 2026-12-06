@@ -12,6 +12,7 @@ import {
   metricDetail,
   metrics,
   seriesPoints,
+  storedMeasurements,
 } from "./measurements.ts";
 import { routineDetail, routines } from "./routines.ts";
 import { recentSessions, sessionView, startOptions } from "./sessions.ts";
@@ -39,6 +40,7 @@ export const QUERIES = {
   metricDetail,
   chartViews,
   seriesPoints,
+  storedMeasurements,
 } satisfies Record<string, QueryDef<never, unknown>>;
 
 /** The queries to refetch after a commit that changed `tables`. */
@@ -77,6 +79,7 @@ export type {
   MetricSideSummary,
   ResolvedSeries,
   SeriesData,
+  StoredMeasurement,
 } from "./measurements.ts";
 export type {
   LoggedSet,
