@@ -21,7 +21,7 @@ These are human estimates. AI agents can do large phases very quickly.
 | **M1: FitNotes replaced** | 9 | Android app with a reliable rest timer, sync between phone and web, server backups running, history and records. Workouts are logged only here from now on. |
 | **M2: other users** | 11 | Google sign-in, sign-up up to an account cap, quotas, admin, account deletion. |
 
-Both milestones are reached. Phase 12 is planned; the rest is in
+Both milestones are reached. What is left is in
 [future work](#future-work).
 
 ## Phase 0: Scaffolding (S) [done]
@@ -265,11 +265,9 @@ planned warning for an on-device snapshot older than 7 days was dropped:
 snapshots are written only when a session ends, so their age alone says
 nothing.
 
-## Phase 12: Measurements (L)
+## Phase 12: Measurements (L) [done]
 
-Detailed plan: [plans/measurements.md](plans/measurements.md).
-
-- Health Connect spike on the phone [done]: a sideloaded app gets read permissions and history access.
+- Health Connect spike on the phone: a sideloaded app gets read permissions and history access.
 - Built-in metrics, queries, commands, and series functions in `core`.
 - A Body view in the History tab: metrics with manual entry, several values in one sheet, left and right sides.
 - Combined chart of metrics and exercise series, saved as named, synced views: stacked panels and normalized overlay, smoothing, trends.
@@ -277,6 +275,22 @@ Detailed plan: [plans/measurements.md](plans/measurements.md).
 - Health Connect import of body weight, body fat, and lean body mass through an own Kotlin plugin.
 
 **Exit:** on the owner's phone, body weight arrives from Health Connect, and one chart shows it with a hand-logged circumference and an exercise's e1RM.
+
+Result ([features.md](features.md#measurements-custom-data),
+[Health Connect](architecture.md#health-connect),
+[its rows](sync.md#health-connect-rows)): schema v3 with `metric.sided`,
+`measurement.side`, and `chart_view`. Built differently from the plan:
+
+- A metric's unit is fixed when it is created.
+- A device whose sign-in predates the consent text that names measurements asks with a checkbox where measurements are first written ([privacy.md](privacy.md#consent)).
+- Weekly weighted sets and sessions per week are not chart series yet ([analytics](#analytics)).
+- The file import reads a file that isn't UTF-8 as Windows-1252, and unarchives a metric that gets rows.
+- A Health Connect source that is turned off leaves tombstones written as the import, not as the user, so turning it on again brings the rows back.
+
+The Health Connect import was checked on the owner's phone with a debug
+build ([what was and wasn't](architecture.md#health-connect)). Its web code
+needs the plugin, so `MIN_NATIVE` is 0.8.0: installed apps keep their
+current web build until the 0.8.0 APK is released and installed.
 
 ## Future work
 
@@ -291,6 +305,13 @@ Not scheduled. When work on an item starts, give it a phase above.
 
 - Analytics page: weekly weighted sets per muscle over time, durations, PR list.
 - Year heatmap, scatter plots, relative strength.
+- Weekly weighted sets, sessions per week, and session duration as series of the measurements chart. The series reference format has room for them.
+- Goals and target lines for metrics.
+
+### Measurements
+
+- Health Connect types other than weight, body fat, and lean body mass.
+- CSV export of measurements. The snapshot export already contains them.
 
 ### Other
 
