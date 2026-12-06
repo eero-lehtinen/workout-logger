@@ -1,4 +1,8 @@
-import { ALERT_VOLUME_MIN, type SettingChange } from "@workout-logger/core";
+import {
+  ALERT_VOLUME_MIN,
+  lengthUnit,
+  type SettingChange,
+} from "@workout-logger/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader, Screen } from "../../components/page.tsx";
@@ -18,6 +22,7 @@ import { useTheme } from "../../lib/theme.ts";
 import { AboutSection } from "./about-section.tsx";
 import { AccountSection } from "./account-section.tsx";
 import { DataSection } from "./data-section.tsx";
+import { MeasurementsSection } from "./health-connect.tsx";
 import { RecordResets } from "./record-resets.tsx";
 import { Row, Section } from "./settings-rows.tsx";
 
@@ -47,6 +52,20 @@ export function SettingsPage() {
               { value: "lb", label: "lb" },
             ]}
             onChange={(value) => set({ key: "weight_unit", value })}
+          />
+        </Row>
+        <Row
+          label={t("settings.units.lengthUnit")}
+          hint={t("settings.units.lengthUnitHint")}
+        >
+          <Segmented
+            label={t("settings.units.lengthUnit")}
+            value={lengthUnit(settings)}
+            options={[
+              { value: "cm", label: "cm" },
+              { value: "in", label: "in" },
+            ]}
+            onChange={(value) => set({ key: "length_unit", value })}
           />
         </Row>
         <Row
@@ -246,6 +265,7 @@ export function SettingsPage() {
         </Row>
       </Section>
 
+      <MeasurementsSection />
       <DataSection />
       <AboutSection />
     </Screen>

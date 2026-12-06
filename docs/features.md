@@ -180,16 +180,23 @@ Settings lists the resets newest first; removing one offers undo.
 
 ## Measurements (custom data)
 
-A page for tracking body data and other quantities next to training data.
+The Body view of the History tab tracks body data and other quantities next
+to training data. A switch at the top of the tab changes between Training
+(the calendar and frequency) and Body; the tab opens in the view the device
+showed last. Body is not a tab of its own: at 360 px a sixth tab leaves
+60 px for each, too little for the labels.
 
 | Feature | Priority | Notes |
 | --- | --- | --- |
-| Built-in body weight metric | P1 | |
-| User-defined metrics with a unit, e.g. biceps circumference (cm) | P1 | |
-| Manual entry with date/time and a note; edit, delete | P1 | |
-| Body weight import from Android Health Connect | P1 (Android) | Incremental and idempotent. See [architecture.md](architecture.md#health-connect). Imported values sync to other devices like any data. |
-| Combined chart: any number of series on a shared time axis | P1 | Series can be metrics or derived training series (e1RM of an exercise, weekly weighted sets of a muscle, session count). Two display modes: stacked panels with a shared crosshair, or one overlaid panel with each series normalized to % change from the range start. |
-| Smoothing (moving average) per series | P1 | Daily body weight is noisy. |
+| Built-in metrics | P1 | Body weight, body fat, lean body mass, and the usual circumferences (neck, shoulders, chest, waist, hips; upper arm, forearm, thigh, and calf per side). The Body view lists only metrics that have measurements: latest value, date, change over the history period, and a sparkline. "Add metric" offers the rest. |
+| User-defined metrics with a unit, e.g. wrist circumference (cm) | P1 | Kilograms and centimetres are stored as such and shown in the weight and length units of Settings (the length unit, cm or in, follows the weight unit until it is set); any other unit is shown as typed, and values may be negative. A metric keeps the unit it was created with, since the stored numbers wouldn't follow a change. A metric can be renamed, reordered, archived (hidden, values kept, back through "Add metric"), and deleted with undo. |
+| Left and right | P1 | A metric measured on both sides has two fields per entry, either of which can stay empty, a line per side in its chart, and both latest values in its row. The side is on the measurement, so one metric holds both. |
+| Manual entry with date/time and a note; edit, delete | P1 | One sheet takes a whole measuring session: a time and a field per listed metric, saved as one undoable step. The metric's screen lists its measurements with their source; tapping one edits its value, side, time, and note, or deletes it with undo. |
+| Import from a CSV or TSV file, or pasted text | P1 | From the Body view's menu, its empty state, and Settings → Data. Reads a row per value (`date, metric, value`, optional time, side, note) or a column per metric; comma, semicolon, tab, or pipe; ISO, `d.m.yyyy`, and `m/d/yyyy` dates (the order is asked when both fit); decimal comma or point. Each column is mapped to what it holds, suggested from the header in English or Finnish: "Left Bicep (cm)" goes to the left side of Upper arm. A column or name can go to a new metric, and kg and cm metrics take lb and in files. A preview counts new, changed, and unchanged rows and lists unreadable lines before anything is written. One undoable step, at most 20,000 rows. The same file again changes nothing; a corrected file updates its values. A row without a time is stored at 12:00. |
+| Import from Android Health Connect | P1 (Android) | Body weight, body fat, and lean body mass that another app, such as a scale's, wrote there. Set up in Settings → Measurements → Health Connect, or from the Body view's empty state: a switch per type, each asking Health Connect's permission, and access to data older than 30 days. Runs when the app starts or comes to the front, and from "Import now"; never in the background. Imports each record once, takes values corrected in the source app, and leaves a measurement the user edited or deleted. The sheet lists the apps that wrote the records, with a switch each: off removes what was imported from that app. Imported values sync to other devices like any data. Read only. See [architecture.md](architecture.md#health-connect). |
+| Combined chart: up to six series on a shared time axis | P1 | At the top of the Body view. A series is a metric (one side of a sided one) or a per-session value of an exercise: best e1RM, heaviest weight, most reps, longest time or distance. Two modes: stacked panels, each with its own value axis, under a shared crosshair and zoom; or one panel with each series as % change from its first value in view. The tooltip gives each series' latest value at or before the crosshair. Each series' trend in the range in view is stated below the chart. Full screen as on the exercise history. There is no dual value axis: its two scales can be picked to show any relation. Weekly weighted sets of a muscle and sessions per week as series are not built. |
+| Chart views | P1 | A view is a named, saved chart: its series, each one's smoothing, and the mode. Views are picked from a list above the chart, which ends in "New view"; the device remembers the one it showed last. None is made by default, since a starter view would sync to every device and need deleting. A view can be renamed, duplicated, reordered, and deleted with undo, and every change to it is saved at once. Views sync, one row each, so edits to different views on two devices both survive. |
+| Smoothing (moving average) per series | P1 | Off, or the mean of the last 7, 14, or 30 days; the window is a time span, so gaps don't stretch it. The measured values stay as faint dots under the line. A body weight series starts at 7 days, others at none. The metric's own screen has the same choice, remembered on the device. |
 | Scatter plot of series A vs B, e.g. body weight vs bench e1RM, values paired by week | P2 | |
 | Relative strength series (e1RM / body weight) | P2 | |
 

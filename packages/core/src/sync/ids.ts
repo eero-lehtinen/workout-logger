@@ -13,6 +13,7 @@ export const ID_NAMESPACES = {
   builtin: "bf857f72-f41f-4acb-82a9-4f60b0a9f2f1",
   fitnotes: "dede2391-d841-42cc-9cf5-e0cbb99672ba",
   healthConnect: "a31fdda9-a671-455f-9390-0a6dc82d064e",
+  import: "967192b6-8856-4eb1-abe3-56b1d699eb5c",
 } as const;
 
 export type IdNamespace = keyof typeof ID_NAMESPACES;

@@ -145,6 +145,9 @@ The words the UI uses for each [glossary](glossary.md) term:
 | metric | metric | mittari |
 | measurement | measurement | mittaus |
 | body weight | body weight | kehonpaino |
+| Body view | Body | Keho |
+| side (left, right) | side (left, right; L, R) | puoli (vasen, oikea; V, O) |
+| sided metric | left and right | vasen ja oikea |
 | rest, rest time | rest, rest time | tauko, tauon pituus |
 | rest timer | rest timer | taukoajastin |
 | session timer | session timer | treeniajastin |

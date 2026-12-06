@@ -275,6 +275,7 @@ describe("applyPull", () => {
         unit: "%",
         position: "a0",
         archived: 0,
+        sided: 0,
       }),
     );
     const outcome = await applyPull(

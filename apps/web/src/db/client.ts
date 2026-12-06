@@ -3,6 +3,8 @@ import type {
   CommandArgs,
   CommandName,
   CommandResult,
+  HealthImport,
+  HealthImportResult,
   HttpSyncConfig,
   QueryArgs,
   QueryName,
@@ -40,6 +42,8 @@ export interface DbClient {
   /** See doptAccount in core; discard also re-seeds the catalog. */
   adoptAccount(userId: string, mode: AccountMode): Promise<void>;
   repairClock(): Promise<number>;
+  /** See `importHealthRecords` in core. */
+  importHealthRecords(input: HealthImport): Promise<HealthImportResult>;
 }
 
 export interface DbWorker {
@@ -71,6 +75,7 @@ export async function startDbWorker(): Promise<DbWorker> {
     matchAccount: (userId) => remote.matchAccount(userId),
     adoptAccount: (userId, mode) => remote.adoptAccount(userId, mode),
     repairClock: () => remote.repairClock(),
+    importHealthRecords: (input) => remote.importHealthRecords(input),
   };
   return { client, terminate: () => worker.terminate() };
 }

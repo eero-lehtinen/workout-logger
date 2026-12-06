@@ -4,6 +4,7 @@ import {
   type CommandArgs,
   type CommandName,
   createKysely,
+  importHealthRecords,
   matchAccount,
   openStore,
   queriesAffectedBy,
@@ -76,6 +77,7 @@ export async function openMemoryDb(): Promise<MemoryDb> {
       if (mode === "discard") await seedCatalog(store);
     },
     repairClock: () => repairClock(store),
+    importHealthRecords: (input) => importHealthRecords(store, input),
   };
 
   return {

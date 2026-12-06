@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
  * shells then keep their web build and get the APK prompt instead
  * (docs/deployment.md#live-updates).
  */
-export const MIN_NATIVE = "0.4.1";
+export const MIN_NATIVE = "0.8.0";
 
 /**
  * The commit this build is from: shown in Settings, and the version of the

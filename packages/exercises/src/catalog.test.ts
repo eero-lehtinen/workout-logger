@@ -1,10 +1,22 @@
-import { runCommand, runQuery, type Store } from "@workout-logger/core";
+import {
+  HEALTH_TYPES,
+  healthMetricId,
+  runCommand,
+  runQuery,
+  type Store,
+} from "@workout-logger/core";
 import { openTestStore } from "@workout-logger/core/testing";
 import { describe, expect, it } from "vitest";
 import { EXERCISES, METRICS } from "./catalog.ts";
 import { MUSCLE_GROUPS, MUSCLES } from "./muscles.ts";
 import { ROUTINES, routineContent } from "./routines.ts";
-import { catalogRows, exerciseId, muscleId, seedCatalog } from "./seed.ts";
+import {
+  catalogRows,
+  exerciseId,
+  metricId,
+  muscleId,
+  seedCatalog,
+} from "./seed.ts";
 
 describe("catalog", () => {
   it("has unique snake_case keys and unique names", () => {
@@ -33,6 +45,13 @@ describe("catalog", () => {
     );
     expect(muscleId("lats")).toBe(muscleId("lats"));
     expect(muscleId("lats")).not.toBe(exerciseId("lats"));
+  });
+
+  it("seeds the metrics the Health Connect import writes to", () => {
+    const seeded = new Set(METRICS.map((m) => metricId(m.key)));
+    for (const type of HEALTH_TYPES) {
+      expect(seeded, type).toContain(healthMetricId(type));
+    }
   });
 });
 

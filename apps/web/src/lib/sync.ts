@@ -14,6 +14,7 @@ import {
 } from "./account.ts";
 import { readToken } from "./auth-token.ts";
 import { saveSnapshot } from "./device-snapshots.ts";
+import { withoutHealthImports } from "./health-connect.ts";
 import { isNative } from "./platform.ts";
 import { SERVER_URL } from "./server.ts";
 
@@ -243,11 +244,21 @@ export async function chooseAccount(
     void syncNow();
     return;
   }
-  if (choice === "discard" && !(await saveBeforeDiscard(db))) {
-    update({ accountChoice: userId });
-    return;
+  const client = db;
+  if (choice === "discard") {
+    // The snapshot must hold what a running import still writes.
+    const discarded = await withoutHealthImports(async () => {
+      if (!(await saveBeforeDiscard(client))) return false;
+      await client.adoptAccount(userId, choice);
+      return true;
+    });
+    if (!discarded) {
+      update({ accountChoice: userId });
+      return;
+    }
+  } else {
+    await client.adoptAccount(userId, choice);
   }
-  await db.adoptAccount(userId, choice);
   await syncNow();
 }
 

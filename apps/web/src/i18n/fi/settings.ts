@@ -6,6 +6,8 @@ export const settings = {
   units: {
     title: "Yksiköt ja painoaskel",
     weightUnit: "Painoyksikkö",
+    lengthUnit: "Pituusyksikkö",
+    lengthUnitHint: "Kehon mitoille, kuten vyötärölle.",
     weightStep: "Painoaskel",
     weightStepWithUnit: "Painoaskel ({{unit}})",
     weightStepHint:
@@ -74,7 +76,7 @@ export const settings = {
       "Kirjautumisesi on vanhentunut. Kirjaudu uudelleen, niin synkronointi jatkuu. Tällä laitteella kirjatut tiedot säilyvät.",
     signInHint: "Kirjaudu, niin voit synkronoida laitteesi.",
     consent:
-      "Annan suostumukseni siihen, että palvelin tallentaa treenitietoni, jotka voivat kertoa jotain terveydestäni, <privacy>tietosuojaselosteen</privacy> mukaisesti.",
+      "Annan suostumukseni siihen, että palvelin tallentaa treenitietoni ja kehon mittaukseni, jotka voivat kertoa jotain terveydestäni, <privacy>tietosuojaselosteen</privacy> mukaisesti.",
     signIn: "Kirjaudu sisään",
     signInWith: "Kirjaudu sisään {{provider}}-tilillä",
     signInFailed: "Kirjautumista ei voitu aloittaa",
@@ -140,6 +142,42 @@ export const settings = {
       of: "{{used}} / {{limit}}",
     },
   },
+  health: {
+    section: "Mittaukset",
+    title: "Health Connect",
+    rowOff:
+      "Tuo punnitukset, jotka vaa'an sovellus kirjoittaa Health Connectiin.",
+    rowOn: "Tuodaan: {{types}}.",
+    open: "Määritä",
+    intro:
+      "Lukee tiedot, jotka muut sovellukset, esimerkiksi vaa'an sovellus, ovat kirjoittaneet tämän puhelimen Health Connectiin, ja lisää ne mittauksiisi. Sovellus vain lukee, ja vain ollessaan auki. Tuodut mittaukset synkronoidaan kuten itse kirjaamasi.",
+    types: {
+      weight: "Kehonpaino",
+      body_fat: "Rasvaprosentti",
+      lean_body_mass: "Rasvaton massa",
+    },
+    notAllowed: "Ei sallittu Health Connectissa",
+    allow: "Salli",
+    refused: "Health Connect ei sallinut tätä",
+    refusedHint:
+      "Kahden kieltäytymisen jälkeen Android ei enää kysy. Salli lukeminen Health Connectin asetuksista kohdasta Sovellusten käyttöoikeudet.",
+    noHistory:
+      "Vain viimeiset 30 päivää luetaan. Vanhemmat punnitukset vaativat pääsyn aiempiin tietoihin.",
+    allowHistory: "Salli",
+    sources: "Sovellukset",
+    sourcesHint:
+      "Sovellukset, jotka kirjoittivat tiedot. Sovelluksen poistaminen käytöstä poistaa siitä tuodut mittaukset, paitsi ne, joita olet muokannut.",
+    records_one: "{{count}} tietue",
+    records_other: "{{count}} tietuetta",
+    importNow: "Tuo nyt",
+    running: "Tuodaan…",
+    failed: "Viimeisin tuonti epäonnistui.",
+    never: "Ei vielä tuotu.",
+    last: "Tuotu {{time}}: {{written}} kirjoitettu, {{removed}} poistettu.",
+    unavailable: "Health Connect ei ole käytettävissä tällä laitteella.",
+    updateRequired:
+      "Health Connect on päivitettävä, ennen kuin sovellus voi lukea siitä.",
+  },
   data: {
     title: "Tiedot",
     exportSnapshot: "Vie tilannevedos",
@@ -153,6 +191,10 @@ export const settings = {
     importSnapshot: "Tuo tilannevedos",
     importHint: "Tästä sovelluksesta viedystä tiedostosta.",
     import: "Tuo",
+    importMeasurements: "Tuo mittauksia",
+    importMeasurementsHint:
+      "Kehonpaino ja muut mittaukset CSV- tai TSV-tiedostosta.",
+    importMeasurementsOpen: "Valitse",
     importChoice:
       "Yhdistä säilyttää kaikesta uudemman version. Korvaa tallentaa ensin nykyiset tietosi tilannevedokseksi ja tekee sitten tiedoistasi täsmälleen tuodun tiedoston mukaiset.",
     merge: "Yhdistä",

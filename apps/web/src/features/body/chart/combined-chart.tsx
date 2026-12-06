@@ -1,0 +1,253 @@
+import type {
+  ChartMode,
+  ChartViewItem,
+  MetricItem,
+} from "@workout-logger/core";
+import {
+  ArrowUpDown,
+  Copy,
+  Maximize2,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { Suspense, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button, IconButton } from "../../../components/button.tsx";
+import {
+  type ChartHeight,
+  MultiTimeChart,
+  multiChartHeight,
+} from "../../../components/chart/index.tsx";
+import { SectionHeading } from "../../../components/headings.tsx";
+import { MoreMenu } from "../../../components/more-menu.tsx";
+import { Segmented } from "../../../components/segmented.tsx";
+import { Select } from "../../../components/select.tsx";
+import { FullScreen } from "../../../components/sheet.tsx";
+import { useCommand, useDbQuery } from "../../../db/react.tsx";
+import { usePreference } from "../../../lib/preference.ts";
+import { formatDay, formatDayTime, useDisplayUnits } from "../values.ts";
+import {
+  chartSeries,
+  formatPercent,
+  formatPercentTrend,
+  seriesRefs,
+  VIEW_PREFERENCE,
+} from "./series.ts";
+import { SeriesChips } from "./series-chips.tsx";
+import { ReorderViewsSheet, ViewNameSheet } from "./view-sheets.tsx";
+
+const NEW_VIEW = "new";
+
+type Dialog = "new" | "rename" | "reorder" | "full" | null;
+
+/**
+ * The saved charts of measurements and lifts: a view at a time, picked from
+ * a list that this device remembers its place in.
+ */
+export function CombinedChart(props: {
+  metrics: readonly MetricItem[];
+  /** The start of the period; null for all time. */
+  from: number | null;
+}) {
+  const { t } = useTranslation();
+  const command = useCommand();
+  const views = useDbQuery("chartViews");
+  const [viewId, setViewId] = usePreference(
+    VIEW_PREFERENCE,
+    views.map((v) => v.id),
+    views[0]?.id ?? "",
+  );
+  const view = views.find((v) => v.id === viewId);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const close = (open: boolean) => !open && setDialog(null);
+
+  const sheets = (
+    <>
+      <ViewNameSheet
+        view={dialog === "rename" ? view : undefined}
+        open={dialog === "new" || dialog === "rename"}
+        onOpenChange={close}
+        onCreated={setViewId}
+      />
+      <ReorderViewsSheet
+        views={views}
+        open={dialog === "reorder"}
+        onOpenChange={close}
+      />
+    </>
+  );
+
+  if (!view) {
+    return (
+      <section className="px-4 pb-8 lg:px-0">
+        <div className="flex flex-col items-start gap-3 rounded-2xl bg-raised p-4">
+          <p className="text-[0.9375rem] text-ink-muted">
+            {t("body.chart.intro")}
+          </p>
+          <Button onClick={() => setDialog("new")}>
+            <Plus size={17} />
+            {t("body.chart.newView")}
+          </Button>
+        </div>
+        {sheets}
+      </section>
+    );
+  }
+
+  const modeSwitch = (
+    <Segmented
+      label={t("body.chart.mode")}
+      size="sm"
+      value={view.mode}
+      onChange={(mode: ChartMode) =>
+        command("updateChartView", { viewId: view.id, mode })
+      }
+      options={[
+        { value: "stacked", label: t("body.chart.stacked") },
+        { value: "overlay", label: t("body.chart.overlay") },
+      ]}
+    />
+  );
+  const chart = (height?: ChartHeight) => (
+    <Suspense fallback={<div style={{ height: fallbackHeight(view) }} />}>
+      <ViewChart view={view} from={props.from} height={height} />
+    </Suspense>
+  );
+
+  return (
+    <section className="pb-8">
+      <SectionHeading>{t("body.chart.title")}</SectionHeading>
+      <div className="flex flex-col gap-3 px-4 lg:px-0">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+          <Select
+            // A new list gets a new Select: the old one answers a removed
+            // option by choosing the one that took its place.
+            key={views.map((v) => v.id).join()}
+            label={t("body.chart.view")}
+            value={view.id}
+            onChange={(value) =>
+              value === NEW_VIEW ? setDialog("new") : setViewId(value)
+            }
+            options={[
+              ...views.map((v) => ({ value: v.id, label: v.name })),
+              { value: NEW_VIEW, label: t("body.chart.newView") },
+            ]}
+            className="max-w-[12rem]"
+          />
+          <MoreMenu
+            label={t("body.chart.viewMenu")}
+            items={[
+              {
+                label: t("body.chart.rename"),
+                icon: <Pencil size={18} />,
+                onClick: () => setDialog("rename"),
+              },
+              {
+                label: t("body.chart.duplicate"),
+                icon: <Copy size={18} />,
+                onClick: async () => {
+                  const id = await command("duplicateChartView", {
+                    viewId: view.id,
+                    name: t("body.chart.copyOf", { name: view.name }),
+                  });
+                  if (id) setViewId(id);
+                },
+              },
+              ...(views.length > 1
+                ? [
+                    {
+                      label: t("body.chart.reorder"),
+                      icon: <ArrowUpDown size={18} />,
+                      onClick: () => setDialog("reorder"),
+                    },
+                  ]
+                : []),
+              {
+                label: t("body.chart.delete"),
+                icon: <Trash2 size={18} />,
+                danger: true,
+                onClick: async () => {
+                  const index = views.indexOf(view);
+                  const neighbour = views[index + 1] ?? views[index - 1];
+                  await command(
+                    "deleteChartView",
+                    { viewId: view.id },
+                    { undoLabel: t("body.chart.deleted", { name: view.name }) },
+                  );
+                  if (neighbour) setViewId(neighbour.id);
+                },
+              },
+            ]}
+          />
+          <div className="ml-auto flex items-center gap-1">
+            {modeSwitch}
+            <IconButton
+              label={t("body.chart.fullScreen")}
+              onClick={() => setDialog("full")}
+            >
+              <Maximize2 size={19} />
+            </IconButton>
+          </div>
+        </div>
+        <SeriesChips view={view} metrics={props.metrics} />
+        <div>{chart()}</div>
+      </div>
+      <FullScreen
+        open={dialog === "full"}
+        onOpenChange={close}
+        title={view.name}
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-3 pb-4 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SeriesChips view={view} metrics={props.metrics} />
+            {modeSwitch}
+          </div>
+          {chart("fill")}
+        </div>
+      </FullScreen>
+      {sheets}
+    </section>
+  );
+}
+
+/** About what the chart will take, so loading its points doesn't move the page. */
+function fallbackHeight(view: ChartViewItem) {
+  return multiChartHeight({
+    mode: view.mode,
+    series: view.series.map(() => ({ points: [{ t: 0, v: 0 }] })),
+  });
+}
+
+function ViewChart(props: {
+  view: ChartViewItem;
+  from: number | null;
+  height: ChartHeight | undefined;
+}) {
+  const { t } = useTranslation();
+  const units = useDisplayUnits();
+  const { view } = props;
+  const data = useDbQuery("seriesPoints", { series: seriesRefs(view) });
+  const series = chartSeries(view, data, units, props.from);
+  if (!series.some((s) => s.points.length > 0)) {
+    return (
+      <p className="py-8 text-center text-[0.9375rem] text-ink-muted">
+        {view.series.length === 0
+          ? t("body.chart.noSeries")
+          : t("body.chart.noData")}
+      </p>
+    );
+  }
+  return (
+    <MultiTimeChart
+      label={t("body.chart.label", { name: view.name })}
+      mode={view.mode}
+      series={series}
+      formatTime={formatDayTime}
+      formatDay={formatDay}
+      formatPercent={formatPercent}
+      formatPercentTrend={formatPercentTrend}
+      {...(props.height !== undefined && { height: props.height })}
+    />
+  );
+}

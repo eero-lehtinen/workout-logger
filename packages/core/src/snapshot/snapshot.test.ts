@@ -21,7 +21,7 @@ function emptyDb(): UntypedKysely {
 }
 
 const metric = (name: string) =>
-  ({ name, unit: "cm", position: "a0", archived: 0 }) as const;
+  ({ name, unit: "cm", position: "a0", archived: 0, sided: 0 }) as const;
 
 async function exported() {
   const source = await openTestStore({ now: () => T0 });

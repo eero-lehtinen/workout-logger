@@ -62,10 +62,13 @@ previous performance, not by prescribing.
 
 | Term | Meaning |
 | --- | --- |
-| **Metric** | A user-defined quantity tracked over time, with a unit. Examples: body weight (kg), biceps circumference (cm), body fat (%), sleep (h). Body weight is built in. |
-| **Measurement** | One value of a metric at a point in time, with its source. |
-| **Source** | Where a measurement came from: `manual`, `health_connect` (the Android health data store), or `import`. |
-| **Series** | Anything plottable against time in the measurements chart: a metric, or a derived training series such as the best e1RM per session of an exercise, or weekly weighted sets for a muscle. |
+| **Metric** | A quantity tracked over time, with a unit. Examples: body weight (kg), upper arm circumference (cm), body fat (%), sleep (h). Body weight, body fat, lean body mass, and the usual circumferences are built in; a user can add others. |
+| **Sided metric** | A metric measured on the left and the right, such as upper arm. One metric holds both; each measurement names its **side** (`left`, `right`, or none). |
+| **Measurement** | One value of a metric at a point in time, with its source and, for a sided metric, its side. |
+| **Source** | Where a measurement came from: `manual`, `health_connect` (the Android health data store), or `import` (a file, or FitNotes). For a Health Connect record, the *writing app* is the app that put it there, e.g. a scale's. |
+| **Series** | Anything plottable against time in the measurements chart: a metric, one side of a sided metric, or a per-session value of an exercise such as its best e1RM. |
+| **Chart view** | A named, saved chart of the Body view: its series, each one's smoothing, and the mode (stacked or overlay). A row of `chart_view`. "View" alone in UI text. |
+| **Smoothing** | A series drawn as the mean of the values in the trailing 7, 14, or 30 days. |
 | **Relative strength** | A derived series: e1RM divided by the body weight on that date. |
 
 ## Timers

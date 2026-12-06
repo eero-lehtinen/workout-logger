@@ -1,6 +1,39 @@
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
-import { SETTINGS } from "./settings.ts";
+import { defaultSettings, lengthUnit, SETTINGS } from "./settings.ts";
+
+describe("length_unit", () => {
+  it("follows the weight unit until chosen", () => {
+    const settings = defaultSettings();
+    expect(lengthUnit(settings)).toBe("cm");
+    expect(lengthUnit({ ...settings, weight_unit: "lb" })).toBe("in");
+    expect(
+      lengthUnit({ ...settings, weight_unit: "lb", length_unit: "cm" }),
+    ).toBe("cm");
+  });
+});
+
+describe("health_connect", () => {
+  const schema = SETTINGS.health_connect.schema;
+
+  it("keeps the known types once, in a fixed order", () => {
+    expect(
+      v.parse(schema, {
+        types: ["body_fat", "weight", "weight"],
+        sources_off: ["com.example.scale"],
+      }),
+    ).toEqual({
+      types: ["weight", "body_fat"],
+      sources_off: ["com.example.scale"],
+    });
+  });
+
+  it("rejects a type this app doesn't import", () => {
+    expect(
+      v.safeParse(schema, { types: ["height"], sources_off: [] }).success,
+    ).toBe(false);
+  });
+});
 
 describe("rest_alert_volume", () => {
   const schema = SETTINGS.rest_alert_volume.schema;

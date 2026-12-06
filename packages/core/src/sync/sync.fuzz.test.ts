@@ -144,6 +144,7 @@ function rowData(table: FuzzTable, value: number) {
         unit: "kg",
         position: "a0",
         archived: 0 as const,
+        sided: 0 as const,
       };
     case "muscle":
       return { name: `x${value}`, group_name: "g" };

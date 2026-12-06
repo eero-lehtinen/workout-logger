@@ -7,15 +7,10 @@ import type {
 } from "echarts";
 import { i18n } from "../../i18n/index.ts";
 import { echarts } from "./echarts.ts";
+import { finePointer, sliderHeight, zoomSpace } from "./layout.ts";
 import type { ChartTheme } from "./theme.ts";
 
 /* Shared look of every chart: the theme's tokens on ECharts' options. */
-
-/** A mouse can aim; a finger needs room. */
-const finePointer = () => matchMedia("(pointer: fine)").matches;
-
-/** Fingers get a taller slider, and its round handles grow with it. */
-const sliderHeight = () => (finePointer() ? 22 : 32);
 
 export const MIN_ZOOM_SPAN = 30 * 24 * 3600_000;
 
@@ -43,7 +38,7 @@ export function grid(zoomable: boolean): GridComponentOption {
     left: 0,
     right: 4,
     top: 10,
-    bottom: zoomable ? sliderHeight() + 14 : 0,
+    bottom: zoomable ? zoomSpace() : 0,
     outerBoundsMode: "same",
     outerBoundsContain: "axisLabel",
   };

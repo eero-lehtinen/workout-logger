@@ -1,5 +1,24 @@
 import { dateFormat } from "../../lib/format.ts";
-import type { Bar, TimeSeries } from "./types.ts";
+import type { Bar, TimePoint } from "./types.ts";
+
+interface PointSeries {
+  id: string;
+  points: readonly TimePoint[];
+}
+
+/**
+ * Changes when other data is shown, e.g. another metric or period: the zoom
+ * then goes back to the full range, since the old window may not even
+ * overlap the new data.
+ */
+export function dataKey(series: readonly PointSeries[]) {
+  return series
+    .map(
+      (s) =>
+        `${s.id}:${s.points.length}:${s.points[0]?.t}:${s.points.at(-1)?.t}`,
+    )
+    .join();
+}
 
 export interface Span {
   start: number;
@@ -19,7 +38,7 @@ export function formatSpan(span: Span, timeZone?: "UTC") {
 }
 
 /** From the first point to the last; undefined without points. */
-export function seriesSpan(series: readonly TimeSeries[]): Span | undefined {
+export function seriesSpan(series: readonly PointSeries[]): Span | undefined {
   let span: Span | undefined;
   for (const s of series) {
     const first = s.points[0];

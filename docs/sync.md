@@ -204,9 +204,10 @@ HLC are derived from the source:
 
 | Source | id | HLC wall | Node |
 | --- | --- | --- | --- |
-| Built-in catalog (muscles, exercises, body weight metric) | UUIDv5(`muscle:<key>`, `exercise:<key>`, `exercise_muscle:<exercise key>:<muscle key>`, `metric:<key>`) | `CATALOG_WALL`, fixed at 2026-11-10; the counter is `CATALOG_REVISION` | `seed` |
-| Health Connect record (not built yet) | UUIDv5(HC record id) | Record's last-modified time | `hc` |
+| Built-in catalog (muscles, exercises, metrics) | UUIDv5(`muscle:<key>`, `exercise:<key>`, `exercise_muscle:<exercise key>:<muscle key>`, `metric:<key>`) | `CATALOG_WALL`, fixed at 2026-11-10; the counter is `CATALOG_REVISION` | `seed` |
+| Health Connect record | UUIDv5(`<type>:<writing app's package>:<time ms>`) | Record's last-modified time; see [Health Connect rows](#health-connect-rows) | `hc` |
 | FitNotes import | UUIDv5(FitNotes natural key; see [fitnotes-import.md](fitnotes-import.md#ids)) | Conversion time; see [fitnotes-import.md](fitnotes-import.md#importing) | `fitnotes` |
+| Measurement file import | UUIDv5(`<metric id>:<side or empty>:<measured_at>`) | The device's clock | The device |
 
 Each source has its own fixed UUIDv5 namespace (`ID_NAMESPACES` in `core`), so
 keys from different sources can't collide. The namespaces never change.
@@ -218,12 +219,32 @@ snapshot file, through Import snapshot: Merge applies them with plain LWW, so
 a newer conversion overwrites edits made in the app, and Replace re-stamps
 them with the device's clock ([fitnotes-import.md](fitnotes-import.md#importing)).
 
-The catalog seed, and later the Health Connect import, write through
+A measurement file import (CSV or TSV) has deterministic ids only. It is one
+user action on one device, so it writes through the ordinary write API as
+one undoable transaction: the newer file wins over an older one and over
+earlier edits of the same rows. The id makes importing a file again land on
+its own rows, and rows equal to the stored ones are not written, so a second
+import pushes nothing. A row deleted in the app comes back if its file is
+imported again.
+
+The catalog seed and the Health Connect import write through
 `writeDeterministic`, which is not undoable. The rules:
 
 - The writer skips rows whose local HLC is greater than or equal to the HLC it would write, and rows last written by any other node than its own pseudo-node. A user edit or delete survives re-seeding and re-reading Health Connect even if the source's HLC is newer.
 - The catalog's wall never moves, so a user's edit of a built-in, stamped later, beats every catalog revision under LWW too: a device that seeds a new revision before pulling the edit loses to the edit when it syncs.
-- Two devices importing the same Health Connect record produce byte-identical changes. The server stores one and ignores the other.
+- Two devices importing the same Health Connect record write the same id and values. The HLCs differ, since each phone's Health Connect stamps its own last-modified time, and LWW keeps the later of two equal rows.
+
+### Health Connect rows
+
+`importHealthRecords` in `core` turns the records a phone read into
+`measurement` rows:
+
+- **Id.** Health Connect assigns record ids per device, so the same weigh-in has different ids on two phones and after a phone change. The row id is derived from what the record is: its type, the writing app's package, and its time. No column holds the record id, so every phone writes the same row. `external_id` holds the writing app's package.
+- **Unchanged records are not written.** A source app can rewrite all its records without changing them, which moves every last-modified time. A record whose row has the same value is skipped, so a rewrite doesn't push every row again, and a phone whose row came from another phone writes nothing.
+- **The user's version wins on the device.** A row edited or deleted in the app has the device's node, and that device never writes it again, whatever the record says. Between devices the rule is still LWW: a value corrected in the source app after the user's edit, and imported by a phone that hasn't pulled the edit, is the later change and replaces it.
+- **Deleted in the source.** The Changes API gives only the record id, so each phone keeps which record made which row (`trackHealthRecords`, in the import's device state, not synced). The row is deleted with an ordinary write, if the import's node still holds it and no record of the same import is written to it. A record whose time changed keeps its record id and gets another row id; the old row goes the same way. A phone can only remove rows of records it read itself.
+- **A source turned off.** Every row with that app in `external_id`, whichever phone imported it, is deleted with the node `hc` and the current time, so the deletion beats the record's HLC but not a user's edit. Turned on again, the records a phone reads are written with an HLC just after the tombstone's. These two writes are the only ones of the import whose HLC is not the record's last-modified time; two phones doing the same get different HLCs for the same data, and LWW keeps the later.
+- **A last-modified time in the future** is cut to the device's clock, so the row can't pass the server's limit for pushed changes.
 
 ## Server side
 

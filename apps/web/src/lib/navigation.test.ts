@@ -106,6 +106,20 @@ describe("switchTab", () => {
     });
   });
 
+  it("opens the given screen of the tab, one entry after Today", async () => {
+    const router = await routerAt("/", "/exercises", benchHistory);
+    await switchTab(router, "/history", "/history/body");
+    const { at, paths } = entries(router);
+    expect({ at, paths: paths.slice(0, 2) }).toEqual({
+      at: 1,
+      paths: ["/", "/history/body"],
+    });
+
+    const fresh = await routerAt(benchHistory);
+    await switchTab(fresh, "/history", "/history/body");
+    expect(entries(fresh)).toEqual({ at: 1, paths: ["/", "/history/body"] });
+  });
+
   it("returns to Today", async () => {
     const router = await routerAt("/", "/exercises", benchHistory);
     await switchTab(router, "/");

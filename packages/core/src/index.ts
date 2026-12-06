@@ -24,12 +24,15 @@ export {
 } from "./domain/position.ts";
 export { prefillNextSet } from "./domain/prefill.ts";
 export { latestReset, recordEra } from "./domain/record-eras.ts";
+export * from "./domain/series.ts";
+export * from "./domain/series-ref.ts";
 export {
   DEFAULT_IDLE_THRESHOLD_MS,
   type EffectiveEnd,
   effectiveSessionEnd,
 } from "./domain/session-end.ts";
 export * from "./domain/units.ts";
+export * from "./health-connect.ts";
 export { MIGRATIONS } from "./migrations/index.ts";
 export {
   type MigrateOptions,

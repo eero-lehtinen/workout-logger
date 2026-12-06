@@ -3,6 +3,8 @@ export const settings = {
   units: {
     title: "Units and weight step",
     weightUnit: "Weight unit",
+    lengthUnit: "Length unit",
+    lengthUnitHint: "For body measurements such as a waist.",
     weightStep: "Weight step",
     weightStepWithUnit: "Weight step ({{unit}})",
     weightStepHint: "The +/− step, unless an exercise sets its own.",
@@ -67,7 +69,7 @@ export const settings = {
       "Your sign-in expired. Sign in again to keep syncing; nothing logged here is lost.",
     signInHint: "Sign in to sync your devices.",
     consent:
-      "I consent to the server storing my workout data, which can say something about my health, as the <privacy>privacy notice</privacy> describes.",
+      "I consent to the server storing my workout data and body measurements, which can say something about my health, as the <privacy>privacy notice</privacy> describes.",
     signIn: "Sign in",
     signInWith: "Sign in with {{provider}}",
     signInFailed: "Couldn't start sign-in",
@@ -130,6 +132,41 @@ export const settings = {
       of: "{{used}} of {{limit}}",
     },
   },
+  health: {
+    section: "Measurements",
+    title: "Health Connect",
+    rowOff: "Import weigh-ins that a scale's app writes to Health Connect.",
+    rowOn: "Imports {{types}}.",
+    open: "Set up",
+    intro:
+      "Reads what other apps, such as a scale's, have written to Health Connect on this phone, and adds it to your measurements. The app only reads, and only when it is open. Imported measurements sync like the ones you log.",
+    types: {
+      weight: "Body weight",
+      body_fat: "Body fat",
+      lean_body_mass: "Lean body mass",
+    },
+    notAllowed: "Not allowed in Health Connect",
+    allow: "Allow",
+    refused: "Health Connect didn't allow it",
+    refusedHint:
+      "After two refusals Android stops asking. Allow it in Health Connect's settings, under App permissions.",
+    noHistory:
+      "Only the last 30 days are read. Older weigh-ins need access to past data.",
+    allowHistory: "Allow",
+    sources: "Apps",
+    sourcesHint:
+      "The apps that wrote the records. Turning one off removes what was imported from it, except measurements you edited.",
+    records_one: "{{count}} record",
+    records_other: "{{count}} records",
+    importNow: "Import now",
+    running: "Importing…",
+    failed: "The last import failed.",
+    never: "Not imported yet.",
+    last: "Imported {{time}}: {{written}} written, {{removed}} removed.",
+    unavailable: "Health Connect isn't available on this device.",
+    updateRequired:
+      "Health Connect needs an update before the app can read from it.",
+  },
   data: {
     title: "Data",
     exportSnapshot: "Export snapshot",
@@ -143,6 +180,10 @@ export const settings = {
     importSnapshot: "Import snapshot",
     importHint: "From a file exported here.",
     import: "Import",
+    importMeasurements: "Import measurements",
+    importMeasurementsHint:
+      "Body weight and other measurements from a CSV or TSV file.",
+    importMeasurementsOpen: "Choose",
     importChoice:
       "Merge keeps the newer version of anything in both. Replace first saves your current data as a snapshot file, then makes your data match the imported file exactly.",
     merge: "Merge",

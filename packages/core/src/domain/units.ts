@@ -22,6 +22,56 @@ export function fromKg(kg: number, unit: WeightUnit): number {
   return unit === "kg" ? kg : kg / KG_PER_LB;
 }
 
+export type LengthUnit = "cm" | "in";
+
+/** Exact by definition. */
+export const CM_PER_IN = 2.54;
+
+export function toCm(value: number, unit: LengthUnit): number {
+  return unit === "cm" ? value : value * CM_PER_IN;
+}
+
+export function fromCm(cm: number, unit: LengthUnit): number {
+  return unit === "cm" ? cm : cm / CM_PER_IN;
+}
+
+export interface DisplayUnits {
+  weight: WeightUnit;
+  length: LengthUnit;
+}
+
+/**
+ * The unit a metric's values are shown in. `kg` and `cm` are the two stored
+ * units that convert; any other unit is shown as written.
+ */
+export function metricDisplayUnit(unit: string, units: DisplayUnits): string {
+  if (unit === "kg") return units.weight;
+  if (unit === "cm") return units.length;
+  return unit;
+}
+
+/** A stored metric value in its display unit, unrounded. */
+export function fromMetricUnit(
+  value: number,
+  unit: string,
+  units: DisplayUnits,
+): number {
+  if (unit === "kg") return fromKg(value, units.weight);
+  if (unit === "cm") return fromCm(value, units.length);
+  return value;
+}
+
+/** An entered metric value in its storage unit, unrounded. */
+export function toMetricUnit(
+  value: number,
+  unit: string,
+  units: DisplayUnits,
+): number {
+  if (unit === "kg") return toKg(value, units.weight);
+  if (unit === "cm") return toCm(value, units.length);
+  return value;
+}
+
 const roundingFormats = new Map<number, Intl.NumberFormat>();
 
 /** Rounds half away from zero on the decimal value, e.g. 220.4622 → 220.46. */

@@ -29,23 +29,34 @@ processing) and an EU representative.
 
 A data protection impact assessment (article 35) isn't needed either.
 Screened against the criteria the Ombudsman lists, where two or more
-usually mean an assessment, the processing meets two: the data can be
+usually mean an assessment, the processing meets two: the data is
 sensitive, and the people can include minors, since someone aged 13 to 17
 may sign up. It doesn't evaluate or score people, decide anything
-automatically, monitor anyone, combine datasets, use new technology, or keep
-anyone from a service or a right, and it isn't large-scale (at most 100
-accounts). The owner's conclusion is still that the risk isn't high, which
-the guidance allows with reasons: the data is sets and reps the person
-typed themselves, no other user sees it, nothing is published, profiled, or
+automatically, monitor anyone, use new technology, or keep anyone from a
+service or a right, and it isn't large-scale (at most 100 accounts). The
+owner's conclusion is still that the risk isn't high, which the guidance
+allows with reasons: the data is what the person logged or chose to bring
+in themselves, no other user sees it, nothing is published, profiled, or
 sent to anyone, the app isn't aimed at minors, and the person can delete
-everything at once. Screen again when one of these changes, e.g. shared
-data, body measurements, or a feature for minors.
+everything at once.
+
+Screened again for body measurements (phase 12). They are data concerning
+health outright, where sets and reps only can be, so the first criterion
+is met more plainly; the count stays at two. Reading weight, body fat, and
+lean body mass from Health Connect copies records another app made, which
+is not the combining of datasets the criteria mean: it is the person's own
+data, read on their device with a permission per type that they grant,
+for the purpose they asked for, and the server gets it only as more synced
+rows. The app charts measurements next to training and draws no conclusion
+from them. The conclusion stands. Screen again when one of these changes,
+e.g. shared data, a feature for minors, or anything that evaluates the
+person from their measurements.
 
 ## What is processed
 
 This table is the record of processing (article 30). The exemption for small
-organisations doesn't apply, because workout data can be data concerning
-health.
+organisations doesn't apply, because body measurements are data concerning
+health and workout data can be.
 
 For someone without an account the server stores nothing: the app keeps its
 data on the device. Their requests still pass the rate limiter, the last row
@@ -57,7 +68,7 @@ of the table.
 | Profile picture URL | `user` | None: Better Auth stores it and no screen shows it | None of its own; a gap ([open-questions.md](open-questions.md)) | Until the account is deleted |
 | Provider account id | `account` | Sign-in; recognise the same provider account | 6(1)(b) | Until the account is deleted |
 | The provider's OAuth tokens, their expiry times, and scope | `account` | None: Better Auth stores them and the server never uses them | None of its own; a gap ([open-questions.md](open-questions.md)) | Until the account is deleted |
-| Synced rows: routines, sessions, sets, notes, settings, with the sending device's id and the time received | `head`, `user_sync` | Sync between the person's devices | Explicit consent, 6(1)(a) and 9(2)(a) | Until the account is deleted |
+| Synced rows: routines, sessions, sets, notes, settings, and body measurements (typed, imported from a file, or read from Health Connect) with their metrics and chart views, with the sending device's id and the time received | `head`, `user_sync` | Sync between the person's devices | Explicit consent, 6(1)(a) and 9(2)(a) | Until the account is deleted |
 | Per sign-in: session token and times; for a sign-in in a browser also the IP address and user agent. The Android app's session is created by the server itself and has neither | `session` | Keep the device signed in; trace misuse | Legitimate interest, 6(1)(f) | Until sign-out, or 60 days after the session was last renewed; expired rows are pruned daily (`prune-sessions`) |
 | OAuth state of a sign-in that was started: no name or address, only random values | `verification` | Finish the sign-in | 6(1)(b) | Minutes; expired rows are pruned hourly |
 | Bytes written and snapshot downloads per day; quota overrides | `usage`, `quota` | [Quotas](accounts.md#quotas) | Legitimate interest, 6(1)(f) | `usage` 90 days; `quota` until the account is deleted |
@@ -79,17 +90,30 @@ loaded from another host.
 
 ## Consent
 
-Sync is based on consent, because sets, notes, and later measurements can
-say something about a person's health (article 9).
+Sync is based on consent, because body measurements are data about a
+person's health and sets and notes can say something about it (article 9).
 
 - The sign-in row in Settings has a checkbox, unchecked at first: "I consent
-  to the server storing my workout data, which can say something about my
-  health, as the privacy notice describes", with a link to the notice. The
+  to the server storing my workout data and body measurements, which can say
+  something about my health, as the privacy notice describes", with a link
+  to the notice. The
   sign-in buttons are disabled until it is checked. Sign-in is also sign-up,
   and the row is the app's only way to either, so every account created
   through the app has passed it. A sign-in that expired asks again: the next
   one can be with another provider account. The answer is forgotten once a
   sign-in succeeds.
+- An account made before the consent text named body measurements agreed
+  to "workout data" only, and its sessions stay signed in. A sign-in through
+  the row records on the device that the current text was accepted
+  (`lib/measurement-consent.ts`, a device preference). A signed-in device
+  without that record asks before it stores or changes a measurement: the
+  log sheet and the measurement's edit sheet show an unchecked "I consent to the server storing my body measurements,
+  which are data about my health, as the privacy notice describes", and
+  Save stays disabled until it is checked. A device without
+  the record that doesn't know whether it is signed in, before the account
+  check answers or after it failed, asks the same. The
+  answer is remembered on the device. Known limit: importing a snapshot file that holds measurements
+  doesn't ask.
 - Known limit: the consent is asked by the app and not recorded by the
   server. A request built by hand to `/api/auth/sign-in/social` signs up
   without it, and the proof of a given account's consent (article 7(1)) is
@@ -209,7 +233,7 @@ change, as with any doc.
 | The change | Also do |
 | --- | --- |
 | A new server table or column with user data | Delete it in `deleteAccountRows` and assert it in `account-deletion.test.ts`; add it to `exportAccount` and its test; add a row to [What is processed](#what-is-processed); name it in the notice's "With an account" list |
-| A new kind of synced data (measurements, Health Connect imports) | Name it in the notice's list of what is logged. If it is more plainly about health than sets and reps, name it in the consent text too |
+| A new kind of synced data (as measurements and Health Connect imports were) | Name it in the notice's list of what is logged. If it is more plainly about health than sets and reps, name it in the consent text too |
 | Anything that sends user data, or a user's request, to another company: analytics, error reporting, a CDN or web font, email sending, push notifications, another sign-in provider | Decide first whether it is needed at all. Then: its DPA, a row in [Processors and transfers](#processors-and-transfers), the notice's "Who else handles it". Enabling GitHub sign-in means naming GitHub where the notice names Google |
 | A retention period: R2 lifecycle rules, Litestream's retention, the session length, usage pruning | The notice's "How long it is kept", `BackupRetention`, and the table |
 | Logging | Keep emails, IP addresses, tokens, and row data out of logs. A request log would be new processing: a table row and a notice line |

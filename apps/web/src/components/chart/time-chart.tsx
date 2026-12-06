@@ -11,7 +11,7 @@ import {
   valueAxis,
   zoomOptions,
 } from "./options.ts";
-import { formatSpan, seriesSpan } from "./range.ts";
+import { dataKey, formatSpan, seriesSpan } from "./range.ts";
 import { type ChartTheme, useChartTheme } from "./theme.ts";
 import { linearTrend, type Trend } from "./trend.ts";
 import type { TimeChartProps, TimePoint, TimeSeries } from "./types.ts";
@@ -103,21 +103,8 @@ export default function EChartsTimeChart(props: TimeChartProps) {
   );
 }
 
-/**
- * Changes when other data is shown, e.g. another metric or period: the zoom
- * then goes back to the full range, since the old window may not even
- * overlap the new data.
- */
-function dataKey(series: readonly TimeSeries[]) {
-  return series
-    .map(
-      (s) =>
-        `${s.id}:${s.points.length}:${s.points[0]?.t}:${s.points.at(-1)?.t}`,
-    )
-    .join();
-}
-
 const TREND_SUFFIX = ":trend";
+const SMOOTH_SUFFIX = ":smooth";
 
 function timeChartOption(
   props: TimeChartProps,
@@ -163,7 +150,7 @@ function timeChartOption(
       },
     },
     series: [
-      ...props.series.map((s) => seriesOption(s, theme)),
+      ...props.series.flatMap((s) => seriesOption(s, theme)),
       ...trends.map(({ series, trend }) =>
         trendOption(series, trend, theme, several),
       ),
@@ -201,33 +188,53 @@ function trendOption(
   };
 }
 
+/**
+ * The series' own points keep its id, so the tooltip and `onSelect` find
+ * them by index; a smoothed line is drawn over them and answers to nothing.
+ */
 function seriesOption(
   s: TimeChartProps["series"][number],
   theme: ChartTheme,
-): LineSeriesOption | ScatterSeriesOption {
+): (LineSeriesOption | ScatterSeriesOption)[] {
   const color = theme.colors[s.color];
   const data = s.points.map((p) => [p.t, p.v]);
-  if (s.kind === "points") {
-    return {
+  if (s.kind === "points" || s.smoothed) {
+    const points: ScatterSeriesOption = {
       id: s.id,
       name: s.label,
       type: "scatter",
       data,
-      symbolSize: 6,
-      itemStyle: { color, opacity: 0.55 },
+      symbolSize: s.smoothed ? 4 : 6,
+      itemStyle: { color, opacity: s.smoothed ? 0.4 : 0.55 },
       emphasis: { scale: 1.6, itemStyle: { opacity: 1 } },
     };
+    if (!s.smoothed) return [points];
+    return [
+      points,
+      {
+        id: `${s.id}${SMOOTH_SUFFIX}`,
+        type: "line",
+        data: s.smoothed.map((p) => [p.t, p.v]),
+        showSymbol: false,
+        silent: true,
+        lineStyle: { color, width: 2 },
+        emphasis: { disabled: true },
+        z: 3,
+      },
+    ];
   }
-  return {
-    id: s.id,
-    name: s.label,
-    type: "line",
-    data,
-    symbol: "circle",
-    symbolSize: 5,
-    showSymbol: true,
-    lineStyle: { color, width: 2 },
-    itemStyle: { color },
-    emphasis: { scale: 1.8, lineStyle: { width: 2 } },
-  };
+  return [
+    {
+      id: s.id,
+      name: s.label,
+      type: "line",
+      data,
+      symbol: "circle",
+      symbolSize: 5,
+      showSymbol: true,
+      lineStyle: { color, width: 2 },
+      itemStyle: { color },
+      emphasis: { scale: 1.8, lineStyle: { width: 2 } },
+    },
+  ];
 }

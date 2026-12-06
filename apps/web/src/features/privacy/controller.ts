@@ -10,4 +10,4 @@ export const CONTROLLER = {
 } as const;
 
 /** The day the notice's content last changed (docs/privacy.md#keeping-it-compliant). */
-export const NOTICE_UPDATED = "2026-11-22";
+export const NOTICE_UPDATED = "2026-12-06";

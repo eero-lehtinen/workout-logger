@@ -1,5 +1,6 @@
 import type { CommandDef } from "./define.ts";
 import * as exercises from "./exercises.ts";
+import * as measurements from "./measurements.ts";
 import * as routines from "./routines.ts";
 import * as sessions from "./sessions.ts";
 import * as settings from "./settings.ts";
@@ -42,6 +43,19 @@ export const COMMANDS = {
   setSetting: settings.setSetting,
   addRecordReset: settings.addRecordReset,
   removeRecordReset: settings.removeRecordReset,
+  logMeasurements: measurements.logMeasurements,
+  updateMeasurement: measurements.updateMeasurement,
+  deleteMeasurement: measurements.deleteMeasurement,
+  importMeasurements: measurements.importMeasurements,
+  createMetric: measurements.createMetric,
+  updateMetric: measurements.updateMetric,
+  moveMetric: measurements.moveMetric,
+  deleteMetric: measurements.deleteMetric,
+  createChartView: measurements.createChartView,
+  updateChartView: measurements.updateChartView,
+  duplicateChartView: measurements.duplicateChartView,
+  moveChartView: measurements.moveChartView,
+  deleteChartView: measurements.deleteChartView,
 } satisfies Record<string, CommandDef<never, unknown>>;
 
 export type Commands = typeof COMMANDS;
@@ -57,5 +71,12 @@ export {
   InvalidMuscleTargetsError,
   type MuscleTargets,
 } from "./exercises.ts";
+export {
+  type ChartViewFields,
+  type ImportedMeasurement,
+  InvalidMeasurementError,
+  type MeasurementEntry,
+  type MetricFields,
+} from "./measurements.ts";
 export type { RoutineContent } from "./routines.ts";
 export type { SettingChange } from "./settings.ts";

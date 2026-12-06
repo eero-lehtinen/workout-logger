@@ -13,7 +13,7 @@ export const CATALOG_WALL = Date.UTC(2026, 10, 10);
  * changes; devices then write the new revision over the old one, but never
  * over a user's edit.
  */
-export const CATALOG_REVISION = 2;
+export const CATALOG_REVISION = 3;
 
 /** 1 = primary muscle, 0.5 = secondary. */
 export type Factor = 1 | 0.5;
@@ -806,7 +806,31 @@ export const EXERCISES: readonly CatalogExercise[] = [
   ),
 ];
 
-/** Built-in metrics. Body weight is the one Health Connect imports into. */
-export const METRICS = [
+export interface CatalogMetric {
+  /** Permanent: the metric id derives from it. */
+  key: string;
+  name: string;
+  /** `kg` and `cm` are converted for display; any other unit is shown as written. */
+  unit: string;
+  /** Measured on the left and the right. */
+  sided?: boolean;
+}
+
+/**
+ * Built-in metrics, in list order; new ones go last, since positions follow
+ * the order. Health Connect imports into the first three.
+ */
+export const METRICS: readonly CatalogMetric[] = [
   { key: "body_weight", name: "Body weight", unit: "kg" },
-] as const;
+  { key: "body_fat", name: "Body fat", unit: "%" },
+  { key: "lean_body_mass", name: "Lean body mass", unit: "kg" },
+  { key: "neck", name: "Neck", unit: "cm" },
+  { key: "shoulders", name: "Shoulders", unit: "cm" },
+  { key: "chest", name: "Chest", unit: "cm" },
+  { key: "waist", name: "Waist", unit: "cm" },
+  { key: "hips", name: "Hips", unit: "cm" },
+  { key: "upper_arm", name: "Upper arm", unit: "cm", sided: true },
+  { key: "forearm", name: "Forearm", unit: "cm", sided: true },
+  { key: "thigh", name: "Thigh", unit: "cm", sided: true },
+  { key: "calf", name: "Calf", unit: "cm", sided: true },
+];

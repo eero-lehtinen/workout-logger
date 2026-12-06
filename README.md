@@ -9,9 +9,10 @@ updates from the server without a new APK.
 
 Status: in daily use, replacing FitNotes. The app logs workouts locally and
 works offline, with exercise history, records, a calendar, and frequency
-stats. It syncs between devices through the server after a Google sign-in, and
-the server backs up to R2. Measurements, a CLI, and more analytics are future
-work; see [docs/implementation-plan.md](docs/implementation-plan.md).
+stats. It tracks body measurements, logged by hand, imported from a file, or
+read from Health Connect on Android, and charts them with lifts. It syncs
+between devices through the server after a Google sign-in, and the server
+backs up to R2. A CLI and more analytics are future work; see [docs/implementation-plan.md](docs/implementation-plan.md).
 
 ## Screenshots
 

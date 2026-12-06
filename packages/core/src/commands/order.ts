@@ -17,6 +17,8 @@ type OrderedTable = Extract<
   | "slot_alternative"
   | "session_exercise"
   | "set_log"
+  | "metric"
+  | "chart_view"
 >;
 
 /**
