@@ -1,6 +1,7 @@
+import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../components/button.tsx";
+import { Button, buttonClass } from "../../components/button.tsx";
 import { Confirm } from "../../components/sheet.tsx";
 import { toasts } from "../../components/toasts.tsx";
 import { useDb } from "../../db/react.tsx";
@@ -148,6 +149,14 @@ export function DataSection() {
             if (file) setImportBytes(new Uint8Array(await file.arrayBuffer()));
           }}
         />
+      </Row>
+      <Row
+        label={t("settings.data.importMeasurements")}
+        hint={t("settings.data.importMeasurementsHint")}
+      >
+        <Link to="/history/body/import" className={buttonClass("secondary")}>
+          {t("settings.data.importMeasurementsOpen")}
+        </Link>
       </Row>
       {isNative ? (
         <AutoSnapshotRow />

@@ -32,16 +32,18 @@ export function draftOf(metric?: MetricFields): MetricDraft {
   };
 }
 
+/** The draft's storage unit; null while kind `other` has no text. */
+export function unitOf(draft: MetricDraft): string | null {
+  if (draft.kind === "none") return "";
+  if (draft.kind === "other") return draft.custom.trim() || null;
+  return draft.kind;
+}
+
 /** The fields to save, or null while the draft has no name or unit. */
 export function fieldsOf(draft: MetricDraft): MetricFields | null {
   const name = draft.name.trim();
-  const unit =
-    draft.kind === "none"
-      ? ""
-      : draft.kind === "other"
-        ? draft.custom.trim()
-        : draft.kind;
-  if (!name || (draft.kind === "other" && !unit)) return null;
+  const unit = unitOf(draft);
+  if (!name || unit === null) return null;
   return { name, unit, sided: draft.sided };
 }
 

@@ -145,6 +145,10 @@ export const settings = {
     importSnapshot: "Import snapshot",
     importHint: "From a file exported here.",
     import: "Import",
+    importMeasurements: "Import measurements",
+    importMeasurementsHint:
+      "Body weight and other measurements from a CSV or TSV file.",
+    importMeasurementsOpen: "Choose",
     importChoice:
       "Merge keeps the newer version of anything in both. Replace first saves your current data as a snapshot file, then makes your data match the imported file exactly.",
     merge: "Merge",

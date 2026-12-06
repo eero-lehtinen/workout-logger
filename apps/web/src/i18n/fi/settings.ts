@@ -155,6 +155,10 @@ export const settings = {
     importSnapshot: "Tuo tilannevedos",
     importHint: "Tästä sovelluksesta viedystä tiedostosta.",
     import: "Tuo",
+    importMeasurements: "Tuo mittauksia",
+    importMeasurementsHint:
+      "Kehonpaino ja muut mittaukset CSV- tai TSV-tiedostosta.",
+    importMeasurementsOpen: "Valitse",
     importChoice:
       "Yhdistä säilyttää kaikesta uudemman version. Korvaa tallentaa ensin nykyiset tietosi tilannevedokseksi ja tekee sitten tiedoistasi täsmälleen tuodun tiedoston mukaiset.",
     merge: "Yhdistä",

@@ -1,14 +1,14 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   changeOver,
   type DisplayUnits,
   type MetricItem,
   startOfDay,
 } from "@workout-logger/core";
-import { ArrowUpDown, Plus } from "lucide-react";
+import { ArrowUpDown, FileUp, Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, IconButton } from "../../components/button.tsx";
+import { Button, buttonClass, IconButton } from "../../components/button.tsx";
 import { SectionHeading } from "../../components/headings.tsx";
 import { listClass, rowClass } from "../../components/list.ts";
 import { MoreMenu } from "../../components/more-menu.tsx";
@@ -47,6 +47,7 @@ type Sheet = "log" | "pick" | "reorder" | null;
 
 export function BodyPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const metrics = useDbQuery("metrics", { pointsFrom: null });
   const views = useDbQuery("chartViews");
   const units = useDisplayUnits();
@@ -65,18 +66,26 @@ export function BodyPage() {
               <IconButton label={t("body.log")} onClick={() => setSheet("log")}>
                 <Plus size={22} />
               </IconButton>
-              {listed.length > 1 && (
-                <MoreMenu
-                  label={t("body.more")}
-                  items={[
-                    {
-                      label: t("body.reorder"),
-                      icon: <ArrowUpDown size={18} />,
-                      onClick: () => setSheet("reorder"),
-                    },
-                  ]}
-                />
-              )}
+              <MoreMenu
+                label={t("body.more")}
+                items={[
+                  ...(listed.length > 1
+                    ? [
+                        {
+                          label: t("body.reorder"),
+                          icon: <ArrowUpDown size={18} />,
+                          onClick: () => setSheet("reorder"),
+                        },
+                      ]
+                    : []),
+                  {
+                    label: t("body.import.menu"),
+                    icon: <FileUp size={18} />,
+                    onClick: () =>
+                      void navigate({ to: "/history/body/import" }),
+                  },
+                ]}
+              />
             </>
           }
         >
@@ -143,10 +152,16 @@ function EmptyBody(props: { onLog: () => void }) {
           {t("body.empty.text")}
         </p>
       </div>
-      <Button variant="primary" onClick={props.onLog}>
-        <Plus size={17} />
-        {t("body.empty.log")}
-      </Button>
+      <div className="flex flex-col items-center gap-2">
+        <Button variant="primary" onClick={props.onLog}>
+          <Plus size={17} />
+          {t("body.empty.log")}
+        </Button>
+        <Link to="/history/body/import" className={buttonClass("ghost")}>
+          <FileUp size={17} />
+          {t("body.empty.import")}
+        </Link>
+      </div>
     </div>
   );
 }

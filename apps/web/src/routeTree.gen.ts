@@ -24,6 +24,7 @@ import { Route as RoutinesRoutineIdRouteImport } from './routes/routines/$routin
 import { Route as SessionsSessionIdRouteRouteImport } from './routes/sessions/$sessionId/route'
 import { Route as ExercisesExerciseIdHistoryRouteImport } from './routes/exercises/$exerciseId_.history'
 import { Route as HistoryBodyMetricIdRouteImport } from './routes/history_.body_.$metricId'
+import { Route as HistoryBodyImportRouteImport } from './routes/history_.body_.import'
 import { Route as SessionsSessionIdIndexRouteImport } from './routes/sessions/$sessionId/index'
 import { Route as SessionsSessionIdSessionExerciseIdRouteImport } from './routes/sessions/$sessionId/$sessionExerciseId'
 
@@ -103,6 +104,11 @@ const HistoryBodyMetricIdRoute = HistoryBodyMetricIdRouteImport.update({
   path: '/history/body/$metricId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HistoryBodyImportRoute = HistoryBodyImportRouteImport.update({
+  id: '/history_/body_/import',
+  path: '/history/body/import',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SessionsSessionIdIndexRoute = SessionsSessionIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/routines/': typeof RoutinesIndexRoute
   '/exercises/$exerciseId/history': typeof ExercisesExerciseIdHistoryRoute
   '/history/body/$metricId': typeof HistoryBodyMetricIdRoute
+  '/history/body/import': typeof HistoryBodyImportRoute
   '/sessions/$sessionId/$sessionExerciseId': typeof SessionsSessionIdSessionExerciseIdRoute
   '/sessions/$sessionId/': typeof SessionsSessionIdIndexRoute
 }
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/routines': typeof RoutinesIndexRoute
   '/exercises/$exerciseId/history': typeof ExercisesExerciseIdHistoryRoute
   '/history/body/$metricId': typeof HistoryBodyMetricIdRoute
+  '/history/body/import': typeof HistoryBodyImportRoute
   '/sessions/$sessionId/$sessionExerciseId': typeof SessionsSessionIdSessionExerciseIdRoute
   '/sessions/$sessionId': typeof SessionsSessionIdIndexRoute
 }
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/routines/': typeof RoutinesIndexRoute
   '/exercises/$exerciseId_/history': typeof ExercisesExerciseIdHistoryRoute
   '/history_/body_/$metricId': typeof HistoryBodyMetricIdRoute
+  '/history_/body_/import': typeof HistoryBodyImportRoute
   '/sessions/$sessionId/$sessionExerciseId': typeof SessionsSessionIdSessionExerciseIdRoute
   '/sessions/$sessionId/': typeof SessionsSessionIdIndexRoute
 }
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/routines/'
     | '/exercises/$exerciseId/history'
     | '/history/body/$metricId'
+    | '/history/body/import'
     | '/sessions/$sessionId/$sessionExerciseId'
     | '/sessions/$sessionId/'
   fileRoutesByTo: FileRoutesByTo
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/routines'
     | '/exercises/$exerciseId/history'
     | '/history/body/$metricId'
+    | '/history/body/import'
     | '/sessions/$sessionId/$sessionExerciseId'
     | '/sessions/$sessionId'
   id:
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/routines/'
     | '/exercises/$exerciseId_/history'
     | '/history_/body_/$metricId'
+    | '/history_/body_/import'
     | '/sessions/$sessionId/$sessionExerciseId'
     | '/sessions/$sessionId/'
   fileRoutesById: FileRoutesById
@@ -247,6 +259,7 @@ export interface RootRouteChildren {
   RoutinesIndexRoute: typeof RoutinesIndexRoute
   ExercisesExerciseIdHistoryRoute: typeof ExercisesExerciseIdHistoryRoute
   HistoryBodyMetricIdRoute: typeof HistoryBodyMetricIdRoute
+  HistoryBodyImportRoute: typeof HistoryBodyImportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -356,6 +369,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HistoryBodyMetricIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/history_/body_/import': {
+      id: '/history_/body_/import'
+      path: '/history/body/import'
+      fullPath: '/history/body/import'
+      preLoaderRoute: typeof HistoryBodyImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sessions/$sessionId/': {
       id: '/sessions/$sessionId/'
       path: '/'
@@ -406,6 +426,7 @@ const rootRouteChildren: RootRouteChildren = {
   RoutinesIndexRoute: RoutinesIndexRoute,
   ExercisesExerciseIdHistoryRoute: ExercisesExerciseIdHistoryRoute,
   HistoryBodyMetricIdRoute: HistoryBodyMetricIdRoute,
+  HistoryBodyImportRoute: HistoryBodyImportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

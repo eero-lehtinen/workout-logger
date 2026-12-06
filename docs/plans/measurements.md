@@ -193,7 +193,16 @@ Built differently from the design above:
 - Stories for both modes with three series of different units and densities; an e2e test that makes a view with a metric and an exercise and finds it after a reload and on a second synced device.
 - **Exit:** goals 2 and 3.
 
-### 5. File import (M)
+### 5. File import (M) [done]
+
+Built differently from the design above:
+
+- A file that isn't UTF-8 is read as Windows-1252, which spreadsheets on Windows save.
+- An archived metric that gets rows is unarchived by the import, or the rows would be hidden.
+- A stored row counts as unchanged only if its note is also equal; a file without a note column leaves stored notes alone.
+- A dot only separates `d.m.yyyy`, so the day-first or month-first question comes up only for `/` and `-` dates.
+
+Measured: 20,000 rows import in 2 to 6 s and undo in about 3 s in Chromium (`e2e/import.e2e.ts`), so the undo stays the ordinary one.
 
 - `packages/core/src/import/`: parse, detect shape and date format, plan rows; tests with long, wide, Finnish-formatted, and broken files.
 - The import flow: file or paste, mapping, preview, write, undo.
