@@ -32,6 +32,7 @@ export {
   effectiveSessionEnd,
 } from "./domain/session-end.ts";
 export * from "./domain/units.ts";
+export * from "./health-connect.ts";
 export { MIGRATIONS } from "./migrations/index.ts";
 export {
   type MigrateOptions,
