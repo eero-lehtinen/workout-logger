@@ -132,6 +132,41 @@ export const settings = {
       of: "{{used}} of {{limit}}",
     },
   },
+  health: {
+    section: "Measurements",
+    title: "Health Connect",
+    rowOff: "Import weigh-ins that a scale's app writes to Health Connect.",
+    rowOn: "Imports {{types}}.",
+    open: "Set up",
+    intro:
+      "Reads what other apps, such as a scale's, have written to Health Connect on this phone, and adds it to your measurements. The app only reads, and only when it is open. Imported measurements sync like the ones you log.",
+    types: {
+      weight: "Body weight",
+      body_fat: "Body fat",
+      lean_body_mass: "Lean body mass",
+    },
+    notAllowed: "Not allowed in Health Connect",
+    allow: "Allow",
+    refused: "Health Connect didn't allow it",
+    refusedHint:
+      "After two refusals Android stops asking. Allow it in Health Connect's settings, under App permissions.",
+    noHistory:
+      "Only the last 30 days are read. Older weigh-ins need access to past data.",
+    allowHistory: "Allow",
+    sources: "Apps",
+    sourcesHint:
+      "The apps that wrote the records. Turning one off removes what was imported from it, except measurements you edited.",
+    records_one: "{{count}} record",
+    records_other: "{{count}} records",
+    importNow: "Import now",
+    running: "Importing…",
+    failed: "The last import failed.",
+    never: "Not imported yet.",
+    last: "Imported {{time}}: {{written}} written, {{removed}} removed.",
+    unavailable: "Health Connect isn't available on this device.",
+    updateRequired:
+      "Health Connect needs an update before the app can read from it.",
+  },
   data: {
     title: "Data",
     exportSnapshot: "Export snapshot",

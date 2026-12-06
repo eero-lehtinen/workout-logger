@@ -5,7 +5,7 @@ import {
   type MetricItem,
   startOfDay,
 } from "@workout-logger/core";
-import { ArrowUpDown, FileUp, Plus } from "lucide-react";
+import { ArrowUpDown, FileUp, HeartPulse, Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, buttonClass, IconButton } from "../../components/button.tsx";
@@ -16,7 +16,9 @@ import { PageHeader, Screen } from "../../components/page.tsx";
 import { Segmented } from "../../components/segmented.tsx";
 import { useDbQuery } from "../../db/react.tsx";
 import { deviceTimeZone, todayIso } from "../../lib/format.ts";
+import { useHealthSupported } from "../../lib/health-connect.ts";
 import { periodOptions, periodStart, usePeriod } from "../history/period.ts";
+import { HealthConnectSheet } from "../settings/health-connect.tsx";
 import { CombinedChart } from "./chart/combined-chart.tsx";
 import { LogSheet } from "./log-sheet.tsx";
 import { isListed } from "./metrics.ts";
@@ -144,6 +146,8 @@ export function BodyPage() {
 /** The ways measurements get in. */
 function EmptyBody(props: { onLog: () => void }) {
   const { t } = useTranslation();
+  const health = useHealthSupported();
+  const [connecting, setConnecting] = useState(false);
   return (
     <div className="flex flex-col items-center gap-4 px-6 py-10 text-center">
       <div className="flex max-w-sm flex-col gap-1.5">
@@ -161,7 +165,16 @@ function EmptyBody(props: { onLog: () => void }) {
           <FileUp size={17} />
           {t("body.empty.import")}
         </Link>
+        {health && (
+          <Button variant="ghost" onClick={() => setConnecting(true)}>
+            <HeartPulse size={17} />
+            {t("body.empty.healthConnect")}
+          </Button>
+        )}
       </div>
+      {health && (
+        <HealthConnectSheet open={connecting} onOpenChange={setConnecting} />
+      )}
     </div>
   );
 }

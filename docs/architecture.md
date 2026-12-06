@@ -556,12 +556,18 @@ Not tested with the navigation-guidance usage: any of the cases above, the alert
 
 ### Health Connect
 
-Not built yet. [plans/measurements.md](plans/measurements.md#health-connect) has the current design, which replaces the plugin candidates and the record-id-based row id below, and the results of the spike: a sideloaded app gets the read permissions and history access.
+The Android app imports body weight, body fat, and lean body mass records that other apps (a scale's app) wrote to Health Connect, into the built-in metrics `body_weight`, `body_fat`, and `lean_body_mass`. It only reads. Health Connect has no circumference types.
 
-- Read body weight records through a Capacitor health plugin. Candidates: Capawesome Health, `@capgo/capacitor-health`. Requires the `READ_WEIGHT` permission.
-- Health Connect limits reads to about 30 days of history unless the user also grants history access. Request it for the first import.
-- Import runs on app start and resume. It reads records changed since a stored watermark and writes them as `measurement` rows with `source = 'health_connect'`, using the deterministic id and HLC from [sync.md](sync.md#deterministic-writes). Re-reads are idempotent across devices, and a user's deletes or edits of imported rows survive.
-- Read only; we never write to Health Connect.
+- **Plugin.** `HealthConnectPlugin.kt`, an own plugin on `androidx.health.connect:connect-client`, wrapped by `lib/health-connect-native.ts`: `availability`, `access`, `requestAccess`, `readRecords` (1000 a page), `changesToken`, `changes`. A record crosses as id, type, time, value in the storage unit, the writing app's package, and its last-modified time. The free Capacitor health plugins expose neither the last-modified time nor deletions. The plugin logs counts, never values.
+- **Permissions.** One read permission per type, each refusable, and `READ_HEALTH_DATA_HISTORY`. Without history access Health Connect returns only the 30 days before the first grant, with no error, so the settings sheet checks the permission, says so, and offers the grant again. Android stops showing the permission screen after two refusals; the sheet then points to Health Connect's settings. A sideloaded APK gets the permissions like a Play one.
+- **Manifest.** The permissions, the `<queries>` entry for Android 13, and the rationale intent filter with its Android 14 `activity-alias`, which Health Connect requires before it shows the permission screen. Both start `MainActivity`; the plugin tells the web code, which opens `/privacy`.
+- **The run** (`lib/health-connect.ts`) happens on app start, on resume, and from the settings sheet, never in the background. It reads the types that are turned on in the synced `health_connect` setting and allowed on this phone, and hands the records to `importHealthRecords` in `core`, which writes them as `measurement` rows with `source = 'health_connect'` ([sync.md](sync.md#health-connect-rows)).
+- **Incremental.** Start and resume read the Changes API from a token per type, kept in `localStorage` with the last import's time and counts and the writing apps seen. The token is stored only after the records are in the database. A missing or expired token (30 days) means a full read, which changes nothing that is already there. Turning a type or a source on or off, and "Import now", read in full.
+- **Sources.** Several apps can write the same weigh-in. The sheet lists the writing apps by package with their record counts and a switch each; the apps turned off are in the synced setting, so every phone of the account skips them.
+- **Older history.** Health Connect only has what the source app wrote since it was connected. Earlier values come from the source's own export through the file import.
+- **Settings → Measurements → Health Connect** exists only in the Android app. Each phone needs its own permissions; the types and sources are shared.
+
+Checked on a phone (Android 16, debug APK, one writing app): the first import, a second import writing nothing, a source turned off and on, the incremental read on resume, and the rationale intent on a warm and a cold start. Not checked: a new weigh-in, an edit, and a delete arriving from the source app, a refused history grant on the built sheet (the spike saw the 30-day read), two writing apps, and the rationale link tapped inside Health Connect.
 
 ### Other
 

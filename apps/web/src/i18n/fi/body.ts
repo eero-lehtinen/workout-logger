@@ -16,6 +16,7 @@ export const body = {
     text: "Kehonpaino, ympärysmitat ja kaikki muu, mitä mittaat, näkyvät täällä kaaviossa treeniesi rinnalla.",
     log: "Kirjaa mittaus",
     import: "Tuo tiedostosta",
+    healthConnect: "Lue Health Connectista",
   },
   consent:
     "Annan suostumukseni siihen, että palvelin tallentaa kehon mittaukseni, jotka ovat terveyttäni koskevia tietoja, <privacy>tietosuojaselosteen</privacy> mukaisesti.",

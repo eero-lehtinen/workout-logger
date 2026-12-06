@@ -22,6 +22,7 @@ import { useTheme } from "../../lib/theme.ts";
 import { AboutSection } from "./about-section.tsx";
 import { AccountSection } from "./account-section.tsx";
 import { DataSection } from "./data-section.tsx";
+import { MeasurementsSection } from "./health-connect.tsx";
 import { RecordResets } from "./record-resets.tsx";
 import { Row, Section } from "./settings-rows.tsx";
 
@@ -264,6 +265,7 @@ export function SettingsPage() {
         </Row>
       </Section>
 
+      <MeasurementsSection />
       <DataSection />
       <AboutSection />
     </Screen>

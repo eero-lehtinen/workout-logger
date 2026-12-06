@@ -5,6 +5,7 @@ import { SyncRunner } from "./components/sync-runner.tsx";
 import { DatabaseProvider } from "./db/react.tsx";
 import "./i18n/index.ts";
 import { initAccount } from "./lib/account.ts";
+import { onHealthRationale } from "./lib/health-connect.ts";
 import { runningInstalled, watchInstall } from "./lib/install.ts";
 import { routeBeforeSwitch, startLiveUpdates } from "./lib/live-update.ts";
 import { isNative } from "./lib/platform.ts";
@@ -36,6 +37,7 @@ if (!isNative) {
 initTheme();
 initAccount();
 startLiveUpdates();
+onHealthRationale(() => void router.navigate({ to: "/privacy" }));
 
 createRoot(rootElement).render(
   <StrictMode>

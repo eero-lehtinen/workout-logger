@@ -142,6 +142,42 @@ export const settings = {
       of: "{{used}} / {{limit}}",
     },
   },
+  health: {
+    section: "Mittaukset",
+    title: "Health Connect",
+    rowOff:
+      "Tuo punnitukset, jotka vaa'an sovellus kirjoittaa Health Connectiin.",
+    rowOn: "Tuodaan: {{types}}.",
+    open: "Määritä",
+    intro:
+      "Lukee tiedot, jotka muut sovellukset, esimerkiksi vaa'an sovellus, ovat kirjoittaneet tämän puhelimen Health Connectiin, ja lisää ne mittauksiisi. Sovellus vain lukee, ja vain ollessaan auki. Tuodut mittaukset synkronoidaan kuten itse kirjaamasi.",
+    types: {
+      weight: "Kehonpaino",
+      body_fat: "Rasvaprosentti",
+      lean_body_mass: "Rasvaton massa",
+    },
+    notAllowed: "Ei sallittu Health Connectissa",
+    allow: "Salli",
+    refused: "Health Connect ei sallinut tätä",
+    refusedHint:
+      "Kahden kieltäytymisen jälkeen Android ei enää kysy. Salli lukeminen Health Connectin asetuksista kohdasta Sovellusten käyttöoikeudet.",
+    noHistory:
+      "Vain viimeiset 30 päivää luetaan. Vanhemmat punnitukset vaativat pääsyn aiempiin tietoihin.",
+    allowHistory: "Salli",
+    sources: "Sovellukset",
+    sourcesHint:
+      "Sovellukset, jotka kirjoittivat tiedot. Sovelluksen poistaminen käytöstä poistaa siitä tuodut mittaukset, paitsi ne, joita olet muokannut.",
+    records_one: "{{count}} tietue",
+    records_other: "{{count}} tietuetta",
+    importNow: "Tuo nyt",
+    running: "Tuodaan…",
+    failed: "Viimeisin tuonti epäonnistui.",
+    never: "Ei vielä tuotu.",
+    last: "Tuotu {{time}}: {{written}} kirjoitettu, {{removed}} poistettu.",
+    unavailable: "Health Connect ei ole käytettävissä tällä laitteella.",
+    updateRequired:
+      "Health Connect on päivitettävä, ennen kuin sovellus voi lukea siitä.",
+  },
   data: {
     title: "Tiedot",
     exportSnapshot: "Vie tilannevedos",

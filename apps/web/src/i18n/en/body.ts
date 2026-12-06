@@ -14,6 +14,7 @@ export const body = {
     text: "Body weight, circumferences, and anything else you measure show up here, in a chart next to your training.",
     log: "Log a measurement",
     import: "Import from a file",
+    healthConnect: "Read from Health Connect",
   },
   consent:
     "I consent to the server storing my body measurements, which are data about my health, as the <privacy>privacy notice</privacy> describes.",

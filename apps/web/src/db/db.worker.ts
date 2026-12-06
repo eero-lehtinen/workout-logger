@@ -4,7 +4,9 @@ import {
   type CommandArgs,
   type CommandName,
   createKysely,
+  type HealthImport,
   type HttpSyncConfig,
+  importHealthRecords,
   matchAccount,
   mergeSnapshot,
   openStore,
@@ -120,6 +122,10 @@ const api = {
 
   repairClock() {
     return repairClock(opened());
+  },
+
+  importHealthRecords(input: HealthImport) {
+    return importHealthRecords(opened(), input);
   },
 
   async importSnapshot(bytes: Uint8Array, mode: ImportMode) {
