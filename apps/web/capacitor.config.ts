@@ -27,6 +27,9 @@ const config: CapacitorConfig = {
   appName: "Workouts",
   webDir: "dist",
   android: { path: "../android" },
+  // A debug build would otherwise log every plugin result to logcat, the
+  // Health Connect records with their values among them.
+  loggingBehavior: "none",
   server: {
     androidScheme: "https",
     hostname: "localhost",

@@ -6,6 +6,7 @@ import {
   healthMeasurementId,
   healthMetricId,
   importHealthRecords,
+  trackHealthRecords,
 } from "./health-connect.ts";
 import { parseHlc } from "./sync/hlc.ts";
 import { openTestStore } from "./testing.ts";
@@ -116,38 +117,83 @@ describe("importHealthRecords", () => {
     expect(await run({ records: changed })).toMatchObject({ written: 1 });
     expect(await live()).toEqual([81, 80.8]);
     // Nor does a deletion in the source take the user's version away.
-    await run({ records: [], deletedIds: ["record-1"] });
+    await run({ records: [], removedIds: [first as string] });
     expect(await live()).toEqual([81, 80.8]);
+  });
+
+  it("writes the same row from every phone", async () => {
+    const phones = [await setup(), await setup()];
+    const data = [];
+    for (const [i, phone] of phones.entries()) {
+      await phone.run({
+        records: RECORDS.map((r) => ({ ...r, id: `phone-${i}-${r.id}` })),
+      });
+      data.push(
+        await phone.store.db.selectFrom("measurement").selectAll().execute(),
+      );
+    }
+    expect(data[0]).toEqual(data[1]);
   });
 
   it("deletes the row of a record deleted in the source", async () => {
     const { run, live, rows } = await setup();
     await run({});
+    const second = healthMeasurementId(RECORDS[1] as HealthRecord);
     expect(
-      await run({ records: [], deletedIds: ["record-2", "unknown"] }),
+      await run({ records: [], removedIds: [second, "unknown"] }),
     ).toMatchObject({ written: 0, removed: 1 });
     expect(await live()).toEqual([80.5, 79.8]);
     // An ordinary delete: a later full read doesn't bring the row back.
     const deleted = (await rows()).find((r) => r.deleted);
     expect(parseHlc(deleted?.hlc as string).node).not.toBe("hc");
+    expect(await run({})).toMatchObject({ written: 0 });
   });
 
-  it("moves the row of a record whose time changed", async () => {
-    const { run, rows } = await setup();
-    await run({});
-    const moved = record(2, 80.1, {
-      time: Date.UTC(2026, 4, 2, 18),
-      modified: NOW - 1000,
-    });
-    expect(
-      await run({ records: [RECORDS[0], moved, RECORDS[2]] as HealthRecord[] }),
-    ).toEqual({ written: 1, removed: 1, sources: { [SCALE]: 3 } });
-    const live = (await rows()).filter((r) => !r.deleted);
-    expect(live.map((r) => r.id)).toEqual(
-      [RECORDS[0], moved, RECORDS[2]].map((r) =>
-        healthMeasurementId(r as HealthRecord),
-      ),
+  it("tracks which row a record made", () => {
+    const [a, b, c] = RECORDS as [HealthRecord, HealthRecord, HealthRecord];
+    const first = trackHealthRecords(
+      {},
+      { records: [a, b, c], deleted: [], full: true },
     );
+    expect(first.removedIds).toEqual([]);
+    expect(first.map[b.id]).toBe(healthMeasurementId(b));
+
+    const moved = { ...b, time: b.time + 1000 };
+    const changes = trackHealthRecords(first.map, {
+      records: [moved],
+      deleted: [a.id, "unknown"],
+      full: false,
+    });
+    expect(changes.removedIds).toEqual([
+      healthMeasurementId(a),
+      healthMeasurementId(b),
+    ]);
+    expect(changes.map).toEqual({
+      [b.id]: healthMeasurementId(moved),
+      [c.id]: healthMeasurementId(c),
+    });
+
+    // A full read after a deletion that was still waiting in the token.
+    const full = trackHealthRecords(first.map, {
+      records: [a, c],
+      deleted: [b.id],
+      full: true,
+    });
+    expect(full.removedIds).toEqual([healthMeasurementId(b)]);
+    expect(Object.keys(full.map)).toEqual([a.id, c.id]);
+  });
+
+  it("keeps a row whose record was replaced at the same time", async () => {
+    const { run, live } = await setup();
+    await run({});
+    const replaced = record(2, 80.4, { id: "new", modified: NOW - 1000 });
+    expect(
+      await run({
+        records: [replaced],
+        removedIds: [healthMeasurementId(replaced)],
+      }),
+    ).toMatchObject({ written: 1, removed: 0 });
+    expect(await live()).toEqual([80.5, 80.4, 79.8]);
   });
 
   it("removes a source turned off and restores it when turned on", async () => {
@@ -171,6 +217,11 @@ describe("importHealthRecords", () => {
       removed: 0,
     });
     expect(await live()).toEqual([80.5, 80.1, 80.2, 79.8]);
+    // Also rows this phone didn't read, as when another phone imported them.
+    expect(await run({ records: [], sourcesOff: [SCALE] })).toMatchObject({
+      removed: 3,
+    });
+    expect(await live()).toEqual([80.2]);
   });
 
   it("ignores types turned off and values that aren't numbers", async () => {

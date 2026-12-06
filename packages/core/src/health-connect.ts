@@ -1,3 +1,4 @@
+import type { DomainRow } from "./schema/tables.ts";
 import type { HealthType } from "./settings.ts";
 import {
   type DeterministicRow,
@@ -47,11 +48,51 @@ export function healthMeasurementId(
   );
 }
 
+/**
+ * Which record made which measurement, by record id. Kept on the device:
+ * a deletion in Health Connect names only the record id, and a record
+ * whose time changed keeps its id but belongs to another row.
+ */
+export type HealthRecordMap = Record<string, string>;
+
+/**
+ * Brings `map` up to date with a read of one type, and names the rows whose
+ * records were deleted or moved. A full read replaces the map: a record
+ * missing from it is forgotten, not removed, since a phone without history
+ * access reads only a part.
+ */
+export function trackHealthRecords(
+  map: HealthRecordMap,
+  read: {
+    records: readonly HealthRecord[];
+    deleted: readonly string[];
+    full: boolean;
+  },
+): { map: HealthRecordMap; removedIds: string[] } {
+  const next: HealthRecordMap = read.full ? {} : { ...map };
+  const removedIds: string[] = [];
+  for (const id of read.deleted) {
+    const row = map[id];
+    if (row) removedIds.push(row);
+    delete next[id];
+  }
+  for (const record of read.records) {
+    const row = healthMeasurementId(record);
+    const before = map[record.id];
+    if (before && before !== row) removedIds.push(before);
+    next[record.id] = row;
+  }
+  return { map: next, removedIds };
+}
+
 export interface HealthImport {
   /** Records read in full, or the changed ones since the last import. */
   records: readonly HealthRecord[];
-  /** Record ids Health Connect reported as deleted. */
-  deletedIds?: readonly string[];
+  /**
+   * Measurement ids whose records are gone from Health Connect or moved to
+   * another time. The device keeps which record made which row.
+   */
+  removedIds?: readonly string[];
   /** The types turned on; records of others are ignored. */
   types: readonly HealthType[];
   /** Writing apps turned off: their rows are removed and not written. */
@@ -67,13 +108,11 @@ export interface HealthImportResult {
   sources: Record<string, number>;
 }
 
-interface LocalRow {
+type LocalRow = DomainRow<"measurement"> & {
   id: string;
-  value: number;
-  external_id: string | null;
   deleted: number;
   hlc: string;
-}
+};
 
 const NODE = PSEUDO_NODES.healthConnect;
 const CHUNK = 500;
@@ -88,7 +127,19 @@ async function localRows(
     rows.push(
       ...(await store.db
         .selectFrom("measurement")
-        .select(["id", "value", "external_id", "deleted", "hlc"])
+        .select([
+          "id",
+          "metric_id",
+          "measured_at",
+          "value",
+          "source",
+          "external_id",
+          "note",
+          "side",
+          "deleted",
+          "hlc",
+        ])
+        .where("source", "=", "health_connect")
         .where(column, "in", values.slice(i, i + CHUNK))
         .execute()),
     );
@@ -104,17 +155,16 @@ const after = (row: LocalRow, wall: number) =>
 
 /**
  * Writes Health Connect records as measurements. See
- * docs/sync.md#deterministic-writes.
+ * docs/sync.md#health-connect-rows.
  *
- * - A record whose row holds the same value and record id is not written:
- *   source apps rewrite their records unchanged, which only moves
- *   `modified`.
+ * - A record whose row holds the same value is not written: source apps
+ *   rewrite their records unchanged, which only moves `modified`.
  * - A row the user edited or deleted is left alone, whatever the record
  *   says.
  * - Rows of a source turned off are deleted with the import's own node, so
  *   turning the source on again brings them back.
- * - A row whose record is gone from Health Connect, or moved to another
- *   time, is deleted with an ordinary write.
+ * - A row in `removedIds` is deleted with an ordinary write, unless a
+ *   record of this import is written to it.
  */
 export async function importHealthRecords(
   store: Store,
@@ -138,43 +188,19 @@ export async function importHealthRecords(
 
   const sources: Record<string, number> = {};
   const writes: DeterministicRow[] = [];
-  const tombstones: DeterministicRow[] = [];
-  const current = new Map<string, string>();
+  const current = new Set<string>();
+  const hide = new Map<string, LocalRow>();
   for (const record of records) {
     sources[record.source] = (sources[record.source] ?? 0) + 1;
     const id = healthMeasurementId(record);
     const row = local.get(id);
-    const data = {
-      metric_id: healthMetricId(record.type),
-      measured_at: record.time,
-      value: record.value,
-      source: "health_connect" as const,
-      note: "",
-      external_id: record.id,
-      side: null,
-    };
     if (off.has(record.source)) {
-      if (row && !row.deleted && untouched(row)) {
-        tombstones.push({
-          table: "measurement",
-          id,
-          hlc: after(row, now),
-          deleted: true,
-          data,
-        });
-      }
+      if (row) hide.set(id, row);
       continue;
     }
-    current.set(record.id, id);
+    current.add(id);
     if (row && !untouched(row)) continue;
-    if (
-      row &&
-      !row.deleted &&
-      row.value === record.value &&
-      row.external_id === record.id
-    ) {
-      continue;
-    }
+    if (row && !row.deleted && row.value === record.value) continue;
     // A clock set ahead in the source must not put the row past the
     // server's limit for pushed changes.
     const wall = Math.min(Math.round(record.modified), now);
@@ -182,29 +208,49 @@ export async function importHealthRecords(
       table: "measurement",
       id,
       hlc: row?.deleted ? after(row, wall) : deterministicHlc(wall, NODE),
-      data,
+      data: {
+        metric_id: healthMetricId(record.type),
+        measured_at: record.time,
+        value: record.value,
+        source: "health_connect",
+        note: "",
+        // The writing app, not the record id: the row must be the same
+        // from every phone, and a source is turned off by this column.
+        external_id: record.source,
+        side: null,
+      },
     });
   }
 
-  // Rows of records that are gone, or whose time changed: the record id
-  // stays, the row id doesn't.
-  const gone = new Set(input.deletedIds ?? []);
-  const stale = (
-    await localRows(store, "external_id", [...gone, ...current.keys()])
-  ).filter(
-    (row) =>
-      !row.deleted &&
-      untouched(row) &&
-      row.external_id !== null &&
-      (gone.has(row.external_id) || current.get(row.external_id) !== row.id),
-  );
+  // Every row of a source turned off, also those another phone imported.
+  for (const row of await localRows(store, "external_id", [...off])) {
+    hide.set(row.id, row);
+  }
+  const tombstones = [...hide.values()]
+    .filter((row) => !row.deleted && untouched(row))
+    .map(
+      ({ id, hlc, deleted, ...data }): DeterministicRow => ({
+        table: "measurement",
+        id,
+        hlc: after({ id, hlc, deleted, ...data }, now),
+        deleted: true,
+        data,
+      }),
+    );
 
   const { written } = await writeDeterministic(store, writes);
   const hidden = await writeDeterministic(store, tombstones);
-  if (stale.length > 0) {
+  const gone = (
+    await localRows(
+      store,
+      "id",
+      (input.removedIds ?? []).filter((id) => !current.has(id)),
+    )
+  ).filter((row) => !row.deleted && untouched(row));
+  if (gone.length > 0) {
     await store.write(async (w) => {
-      for (const row of stale) await w.delete("measurement", row.id);
+      for (const row of gone) await w.delete("measurement", row.id);
     });
   }
-  return { written, removed: hidden.written + stale.length, sources };
+  return { written, removed: hidden.written + gone.length, sources };
 }

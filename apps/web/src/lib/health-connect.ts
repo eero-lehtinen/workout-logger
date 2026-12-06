@@ -2,7 +2,9 @@ import { App } from "@capacitor/app";
 import {
   HEALTH_TYPES,
   type HealthRecord,
+  type HealthRecordMap,
   type HealthType,
+  trackHealthRecords,
 } from "@workout-logger/core";
 import { useSyncExternalStore } from "react";
 import type { DbClient } from "../db/client.ts";
@@ -34,7 +36,19 @@ interface DeviceState {
   last: HealthImportSummary | null;
   /** Records by writing app, per type, as of the type's last full read. */
   sources: Partial<Record<HealthType, Record<string, number>>>;
+  /** Which record made which measurement, per type. */
+  records: Partial<Record<HealthType, HealthRecordMap>>;
+  /** The types and sources of the last import, to notice a change. */
+  applied: string | null;
 }
+
+const empty = (): DeviceState => ({
+  tokens: {},
+  last: null,
+  sources: {},
+  records: {},
+  applied: null,
+});
 
 export interface HealthState {
   availability: HealthAvailability | "unknown";
@@ -55,17 +69,14 @@ const NO_ACCESS: HealthAccess = { types: [], history: false };
 function readDevice(): DeviceState {
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (stored && typeof stored === "object") {
-      return {
-        tokens: stored.tokens ?? {},
-        last: stored.last ?? null,
-        sources: stored.sources ?? {},
-      };
+    // Tokens without the record map are of no use: start over.
+    if (stored && typeof stored === "object" && stored.records) {
+      return { ...empty(), ...stored };
     }
   } catch {
     // Unreadable or blocked storage: the next import reads everything.
   }
-  return { tokens: {}, last: null, sources: {} };
+  return empty();
 }
 
 function writeDevice(device: DeviceState) {
@@ -133,6 +144,19 @@ export function setHealthSourceForStory(next: HealthSource | null) {
   }
   state = initial();
   for (const listener of listeners) listener();
+}
+
+/**
+ * Forgets this device's imports, so the next one reads everything: for when
+ * the database was replaced by another account's.
+ */
+export function forgetHealthImports() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Nothing was stored.
+  }
+  update({ last: null, sources: {} });
 }
 
 /** Reads what Health Connect offers and allows into the state. */
@@ -239,15 +263,23 @@ export async function importHealth(
       return;
     }
     const device = readDevice();
+    const applied = JSON.stringify([allowed, [...sources_off].sort()]);
+    // Another phone may have switched a type or a source.
+    const full = options.full || device.applied !== applied;
     const records: HealthRecord[] = [];
-    const deletedIds: string[] = [];
+    const removedIds: string[] = [];
     for (const type of allowed) {
-      const token = options.full ? undefined : device.tokens[type];
+      const token = device.tokens[type];
+      // Also before a full read: a deletion is only ever in the changes.
+      const changes = token ? await readChanges(from, token) : null;
       const read =
-        (token ? await readChanges(from, token) : null) ??
-        (await readAll(from, type));
+        changes && !full
+          ? changes
+          : { ...(await readAll(from, type)), deleted: changes?.deleted ?? [] };
+      const tracked = trackHealthRecords(device.records[type] ?? {}, read);
+      device.records[type] = tracked.map;
+      removedIds.push(...tracked.removedIds);
       records.push(...read.records);
-      deletedIds.push(...read.deleted);
       device.tokens[type] = read.token;
       const counts: Record<string, number> = {};
       for (const record of read.records) {
@@ -260,10 +292,11 @@ export async function importHealth(
     }
     const result = await client.importHealthRecords({
       records,
-      deletedIds,
+      removedIds,
       types: allowed,
       sourcesOff: sources_off,
     });
+    device.applied = applied;
     counts = {
       written: before.written + result.written,
       removed: before.removed + result.removed,
