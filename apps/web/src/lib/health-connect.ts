@@ -149,13 +149,13 @@ export function setHealthSourceForStory(next: HealthSource | null) {
 
 /**
  * Runs `replace`, which swaps the database's data for another account's,
- * with no import under way, and forgets this device's imports, so the next
- * one reads everything. An import that straddled the swap would write the
- * old account's rows into the new one.
+ * with no import under way. When it did (true), forgets this device's
+ * imports, so the next one reads everything. An import that straddled the
+ * swap would write the old account's rows into the new one.
  */
 export async function withoutHealthImports(
-  replace: () => Promise<void>,
-): Promise<void> {
+  replace: () => Promise<boolean>,
+): Promise<boolean> {
   paused = true;
   queued = null;
   try {
@@ -167,13 +167,14 @@ export async function withoutHealthImports(
         });
       });
     }
-    await replace();
+    if (!(await replace())) return false;
     try {
       localStorage.removeItem(KEY);
     } catch {
       // Nothing was stored.
     }
     update({ last: null, sources: {} });
+    return true;
   } finally {
     paused = false;
   }

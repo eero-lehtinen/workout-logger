@@ -244,13 +244,21 @@ export async function chooseAccount(
     void syncNow();
     return;
   }
-  if (choice === "discard" && !(await saveBeforeDiscard(db))) {
-    update({ accountChoice: userId });
-    return;
-  }
   const client = db;
-  const adopt = () => client.adoptAccount(userId, choice);
-  await (choice === "discard" ? withoutHealthImports(adopt) : adopt());
+  if (choice === "discard") {
+    // The snapshot must hold what a running import still writes.
+    const discarded = await withoutHealthImports(async () => {
+      if (!(await saveBeforeDiscard(client))) return false;
+      await client.adoptAccount(userId, choice);
+      return true;
+    });
+    if (!discarded) {
+      update({ accountChoice: userId });
+      return;
+    }
+  } else {
+    await client.adoptAccount(userId, choice);
+  }
   await syncNow();
 }
 
