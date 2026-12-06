@@ -113,6 +113,7 @@ function initial(): HealthState {
 let source: HealthSource | null = isNative ? healthConnectPlugin : null;
 let state: HealthState = initial();
 let queued: { client: DbClient; full: boolean } | null = null;
+let paused = false;
 const listeners = new Set<() => void>();
 
 function update(patch: Partial<HealthState>) {
@@ -147,16 +148,35 @@ export function setHealthSourceForStory(next: HealthSource | null) {
 }
 
 /**
- * Forgets this device's imports, so the next one reads everything: for when
- * the database was replaced by another account's.
+ * Runs `replace`, which swaps the database's data for another account's,
+ * with no import under way, and forgets this device's imports, so the next
+ * one reads everything. An import that straddled the swap would write the
+ * old account's rows into the new one.
  */
-export function forgetHealthImports() {
+export async function withoutHealthImports(
+  replace: () => Promise<void>,
+): Promise<void> {
+  paused = true;
+  queued = null;
   try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // Nothing was stored.
+    while (state.running) {
+      await new Promise<void>((resolve) => {
+        const stop = subscribe(() => {
+          stop();
+          resolve();
+        });
+      });
+    }
+    await replace();
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      // Nothing was stored.
+    }
+    update({ last: null, sources: {} });
+  } finally {
+    paused = false;
   }
-  update({ last: null, sources: {} });
 }
 
 /** Reads what Health Connect offers and allows into the state. */
@@ -244,7 +264,7 @@ export async function importHealth(
   before = { written: 0, removed: 0 },
 ): Promise<void> {
   const from = source;
-  if (!from) return;
+  if (!from || paused) return;
   if (state.running) {
     queued = { client, full: options.full || (queued?.full ?? false) };
     return;
@@ -272,10 +292,18 @@ export async function importHealth(
       const token = device.tokens[type];
       // Also before a full read: a deletion is only ever in the changes.
       const changes = token ? await readChanges(from, token) : null;
+      // The changes' token stays: one taken for the full read would skip
+      // what happened between the two.
       const read =
         changes && !full
           ? changes
-          : { ...(await readAll(from, type)), deleted: changes?.deleted ?? [] };
+          : {
+              ...(await readAll(from, type)),
+              ...(changes && {
+                deleted: changes.deleted,
+                token: changes.token,
+              }),
+            };
       const tracked = trackHealthRecords(device.records[type] ?? {}, read);
       device.records[type] = tracked.map;
       removedIds.push(...tracked.removedIds);

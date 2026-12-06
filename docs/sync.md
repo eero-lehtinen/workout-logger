@@ -232,7 +232,7 @@ The catalog seed and the Health Connect import write through
 
 - The writer skips rows whose local HLC is greater than or equal to the HLC it would write, and rows last written by any other node than its own pseudo-node. A user edit or delete survives re-seeding and re-reading Health Connect even if the source's HLC is newer.
 - The catalog's wall never moves, so a user's edit of a built-in, stamped later, beats every catalog revision under LWW too: a device that seeds a new revision before pulling the edit loses to the edit when it syncs.
-- Two devices importing the same Health Connect record write the same id, HLC, and values. The server stores one and ignores the other.
+- Two devices importing the same Health Connect record write the same id and values. The HLCs differ, since each phone's Health Connect stamps its own last-modified time, and LWW keeps the later of two equal rows.
 
 ### Health Connect rows
 

@@ -56,33 +56,32 @@ export function healthMeasurementId(
 export type HealthRecordMap = Record<string, string>;
 
 /**
- * Brings `map` up to date with a read of one type, and names the rows whose
- * records were deleted or moved. A full read replaces the map: a record
- * missing from it is forgotten, not removed, since a phone without history
- * access reads only a part.
+ * Brings `map` up to date with a read of one type, and names the rows left
+ * without a record: deleted, or moved to another time. A record missing
+ * from a full read stays in the map, since a phone without history access
+ * reads only a part, and only a reported deletion removes a row.
  */
 export function trackHealthRecords(
   map: HealthRecordMap,
-  read: {
-    records: readonly HealthRecord[];
-    deleted: readonly string[];
-    full: boolean;
-  },
+  read: { records: readonly HealthRecord[]; deleted: readonly string[] },
 ): { map: HealthRecordMap; removedIds: string[] } {
-  const next: HealthRecordMap = read.full ? {} : { ...map };
-  const removedIds: string[] = [];
+  const next: HealthRecordMap = { ...map };
+  const left = new Set<string>();
   for (const id of read.deleted) {
-    const row = map[id];
-    if (row) removedIds.push(row);
+    const row = next[id];
+    if (row) left.add(row);
     delete next[id];
   }
   for (const record of read.records) {
     const row = healthMeasurementId(record);
-    const before = map[record.id];
-    if (before && before !== row) removedIds.push(before);
+    const before = next[record.id];
+    if (before && before !== row) left.add(before);
     next[record.id] = row;
   }
-  return { map: next, removedIds };
+  // A record deleted and written again at the same time has a new id and
+  // the same row.
+  for (const row of Object.values(next)) left.delete(row);
+  return { map: next, removedIds: [...left] };
 }
 
 export interface HealthImport {

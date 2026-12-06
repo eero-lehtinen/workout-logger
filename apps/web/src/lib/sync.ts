@@ -14,7 +14,7 @@ import {
 } from "./account.ts";
 import { readToken } from "./auth-token.ts";
 import { saveSnapshot } from "./device-snapshots.ts";
-import { forgetHealthImports } from "./health-connect.ts";
+import { withoutHealthImports } from "./health-connect.ts";
 import { isNative } from "./platform.ts";
 import { SERVER_URL } from "./server.ts";
 
@@ -248,10 +248,9 @@ export async function chooseAccount(
     update({ accountChoice: userId });
     return;
   }
-  await db.adoptAccount(userId, choice);
-  // The imported rows went with the old data; the change tokens would say
-  // they are still there.
-  if (choice === "discard") forgetHealthImports();
+  const client = db;
+  const adopt = () => client.adoptAccount(userId, choice);
+  await (choice === "discard" ? withoutHealthImports(adopt) : adopt());
   await syncNow();
 }
 

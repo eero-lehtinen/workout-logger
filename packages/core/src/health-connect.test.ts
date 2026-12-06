@@ -151,10 +151,7 @@ describe("importHealthRecords", () => {
 
   it("tracks which row a record made", () => {
     const [a, b, c] = RECORDS as [HealthRecord, HealthRecord, HealthRecord];
-    const first = trackHealthRecords(
-      {},
-      { records: [a, b, c], deleted: [], full: true },
-    );
+    const first = trackHealthRecords({}, { records: [a, b, c], deleted: [] });
     expect(first.removedIds).toEqual([]);
     expect(first.map[b.id]).toBe(healthMeasurementId(b));
 
@@ -162,7 +159,6 @@ describe("importHealthRecords", () => {
     const changes = trackHealthRecords(first.map, {
       records: [moved],
       deleted: [a.id, "unknown"],
-      full: false,
     });
     expect(changes.removedIds).toEqual([
       healthMeasurementId(a),
@@ -173,14 +169,22 @@ describe("importHealthRecords", () => {
       [c.id]: healthMeasurementId(c),
     });
 
-    // A full read after a deletion that was still waiting in the token.
-    const full = trackHealthRecords(first.map, {
-      records: [a, c],
-      deleted: [b.id],
-      full: true,
+    // A record written again under a new id keeps its row, also when the
+    // old id's deletion comes in a later read.
+    const again = trackHealthRecords(first.map, {
+      records: [{ ...b, id: "new" }],
+      deleted: [],
     });
-    expect(full.removedIds).toEqual([healthMeasurementId(b)]);
-    expect(Object.keys(full.map)).toEqual([a.id, c.id]);
+    expect(
+      trackHealthRecords(again.map, { records: [], deleted: [b.id] })
+        .removedIds,
+    ).toEqual([]);
+    expect(
+      trackHealthRecords(first.map, {
+        records: [{ ...b, id: "new" }],
+        deleted: [b.id],
+      }).removedIds,
+    ).toEqual([]);
   });
 
   it("keeps a row whose record was replaced at the same time", async () => {
