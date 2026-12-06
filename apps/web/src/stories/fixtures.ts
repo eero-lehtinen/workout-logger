@@ -431,6 +431,67 @@ export const withMeasurementsAndHistory: Fixture = async (db) => {
   return withHistory(db);
 };
 
+/**
+ * `withMeasurements`, a bench press session every ten days of the year, and
+ * two chart views: "Cut" with three series of three units and densities,
+ * and "Arms".
+ */
+export const withChartViews: Fixture = async (db) => {
+  await withMeasurements(db);
+  const now = Date.now();
+  for (let d = 360; d >= 0; d -= 10) {
+    const weight = 80 + Math.round(((360 - d) / 360) * 8) * 2.5;
+    await session(db, {
+      routineId: null,
+      dayId: null,
+      startedAt: now - d * DAY - 3 * 60 * MIN,
+      sets: {
+        barbell_bench_press: [
+          [weight, 6],
+          [weight, 5],
+        ],
+      },
+    });
+  }
+  const bench = exerciseId("barbell_bench_press");
+  await db.run("createChartView", {
+    name: "Cut",
+    series: [
+      {
+        kind: "metric",
+        metricId: metricId("body_weight"),
+        side: null,
+        smoothing: 7,
+      },
+      { kind: "metric", metricId: metricId("waist"), side: null, smoothing: 0 },
+      {
+        kind: "exercise",
+        exerciseId: bench,
+        metric: "best_e1rm",
+        smoothing: 0,
+      },
+    ],
+  });
+  await db.run("createChartView", {
+    name: "Arms",
+    series: [
+      {
+        kind: "metric",
+        metricId: metricId("upper_arm"),
+        side: "left",
+        smoothing: 0,
+      },
+      {
+        kind: "metric",
+        metricId: metricId("upper_arm"),
+        side: "right",
+        smoothing: 0,
+      },
+    ],
+  });
+  return {};
+};
+
 function isoDaysAgo(days: number): string {
   return Temporal.Now.plainDateISO().subtract({ days }).toString();
 }

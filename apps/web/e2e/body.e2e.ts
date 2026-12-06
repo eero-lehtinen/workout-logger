@@ -60,6 +60,64 @@ test("measurements survive a reload, and the History tab reopens on Body", async
   await expect(page.getByRole("rowheader", { name: "R" })).toBeVisible();
 });
 
+async function expectArmsView(page: Page) {
+  await expect(page.getByRole("combobox", { name: "Chart view" })).toHaveText(
+    "Arms",
+  );
+  const chips = page.getByRole("list", { name: "Series" });
+  await expect(
+    chips.getByRole("button", { name: "Upper arm L: options" }),
+  ).toBeVisible();
+  await expect(
+    chips.getByRole("button", {
+      name: "Barbell Bench Press · Best e1RM: options",
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "Arms: chart" })).toBeVisible();
+}
+
+test("a chart view with a metric and an exercise survives a reload and syncs", async ({
+  newProfile,
+}) => {
+  const { token } = await createSession(`chart-${Date.now()}@example.com`);
+  const phone = await device(newProfile, token, true);
+  await logMeasurements(phone, true);
+
+  await phone.getByRole("button", { name: "New view" }).click();
+  await phone.getByRole("textbox", { name: "Name" }).fill("Arms");
+  await phone.getByRole("button", { name: "Create" }).click();
+  await phone.getByRole("button", { name: "Add", exact: true }).click();
+  await phone.getByRole("menuitem", { name: "Measurement" }).click();
+  await phone
+    .getByRole("dialog", { name: "Add a measurement" })
+    .getByRole("button", { name: "Upper arm L" })
+    .click();
+  await phone.getByRole("button", { name: "Add", exact: true }).click();
+  await phone.getByRole("menuitem", { name: "Exercise" }).click();
+  const picker = phone.getByRole("dialog", { name: "Add an exercise" });
+  await picker
+    .getByRole("searchbox", { name: "Search exercises" })
+    .fill("barbell bench");
+  await picker.getByRole("button", { name: /^Barbell Bench Press/ }).click();
+  await expectArmsView(phone);
+
+  await phone.reload();
+  await expectArmsView(phone);
+  await phone.goto("/settings");
+  await expect(phone.getByText("Synced just now.")).toBeVisible({
+    timeout: 15_000,
+  });
+
+  const pc = await device(newProfile, token, false);
+  await expect(async () => {
+    await pc.goto("/history/body");
+    await expect(pc.getByRole("combobox", { name: "Chart view" })).toBeVisible({
+      timeout: 2000,
+    });
+  }).toPass({ timeout: 20_000 });
+  await expectArmsView(pc);
+});
+
 test("a second device of the account gets the measurements with their sides", async ({
   newProfile,
 }) => {

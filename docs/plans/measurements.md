@@ -153,7 +153,7 @@ Not tested: a release-signed APK (signing doesn't enter Health Connect's
 checks, and a debug install is as far from Play as a release one), an edit
 or a delete in the source app, two writing apps.
 
-### 2. Core (S–M)
+### 2. Core (S–M) [done]
 
 - Schema v3: `metric.sided`, `measurement.side`, and the synced table `chart_view` (table type, synced column registry), with the migration step, its row upgrade, and fixture tests.
 - `packages/exercises`: the built-in metrics, `CATALOG_REVISION`.
@@ -164,7 +164,13 @@ or a delete in the source app, two writing apps.
 - `commands/measurements.ts`: log several measurements at once; edit and delete one; create, edit, archive, reorder, and delete a metric; create, edit, duplicate, reorder, and delete a view, with a valibot schema for `series_json`.
 - Tests for each, including deleted and missing metrics (invariant 6).
 
-### 3. Body view and manual entry (M)
+### 3. Body view and manual entry (M) [done]
+
+Built differently from the design above:
+
+- A metric's unit can't be changed after it is created: the stored numbers wouldn't follow, and another device could log a value offline during the change.
+- A device whose sign-in predates the consent text that names measurements asks with a checkbox in the log and edit sheets ([privacy.md](../privacy.md#consent)).
+- Saving an edited measurement shows no undo toast; deleting one does.
 
 - The Training and Body switch in History, the routes `/history/body` and `/history/body/$metricId`, back behavior per [architecture.md](../architecture.md#navigation-and-back).
 - The metric list, the log sheet, the metric screen, add and edit metric, the empty state.
@@ -172,7 +178,13 @@ or a delete in the source app, two writing apps.
 - Translations in both languages; "Body" in the UI terms table.
 - Privacy notice and consent text.
 
-### 4. Combined chart (M)
+### 4. Combined chart (M) [done]
+
+Built differently from the design above:
+
+- "Add" on the chips opens a menu with Measurement and Exercise, each opening its own sheet, instead of one sheet with both lists: the exercise picker is a sheet of its own with search, sort, and muscle filters.
+- The metric screen's smoothing is a device preference per metric, not part of a view.
+- After a view is deleted, the next one in the list is shown.
 
 - `MultiTimeChart` in `components/chart`, with props that don't mention ECharts, built from the two prototypes; the prototype stories are deleted.
 - Shared with `TimeChart`: options, the tooltip, the range row, zoom reset, the trend fit.

@@ -55,15 +55,19 @@ export function useEChart(el: HTMLElement | null): ECharts | null {
 /**
  * Applies `option` whenever it changes. Series are replaced, not merged, so
  * a removed series disappears; the zoom range is kept, since options never
- * set one.
+ * set one. A chart whose panels come and go with its series replaces
+ * `panels` too: its grids and axes.
  */
 export function useChartOption(
   chart: ECharts | null,
   option: EChartsCoreOption,
+  panels = false,
 ) {
   useEffect(() => {
-    chart?.setOption(option, { replaceMerge: ["series"] });
-  }, [chart, option]);
+    chart?.setOption(option, {
+      replaceMerge: panels ? ["series", "grid", "xAxis", "yAxis"] : ["series"],
+    });
+  }, [chart, option, panels]);
 }
 
 /**

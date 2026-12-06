@@ -11,6 +11,12 @@ export interface MoreMenuItem {
   danger?: boolean;
 }
 
+/** The look of a menu, for menus opened by something else than "⋯". */
+export const menuPopupClass =
+  "min-w-48 origin-[var(--transform-origin)] rounded-2xl bg-raised p-1 text-ink shadow-lg ring-1 ring-rule transition-[scale,opacity] duration-100 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0";
+export const menuItemClass =
+  "flex h-11 cursor-default items-center gap-3 rounded-xl pr-4 pl-3 outline-none select-none data-highlighted:bg-surface";
+
 /** A "⋯" button in a header that opens the screen's less frequent actions. */
 export function MoreMenu(props: { label: string; items: MoreMenuItem[] }) {
   const collisionPadding = usePopupCollisionPadding();
@@ -31,15 +37,12 @@ export function MoreMenu(props: { label: string; items: MoreMenuItem[] }) {
           align="end"
           collisionPadding={collisionPadding}
         >
-          <Menu.Popup className="min-w-48 origin-[var(--transform-origin)] rounded-2xl bg-raised p-1 text-ink shadow-lg ring-1 ring-rule transition-[scale,opacity] duration-100 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+          <Menu.Popup className={menuPopupClass}>
             {props.items.map((item) => (
               <Menu.Item
                 key={item.label}
                 onClick={item.onClick}
-                className={clsx(
-                  "flex h-11 cursor-default items-center gap-3 rounded-xl pr-4 pl-3 outline-none select-none data-highlighted:bg-surface",
-                  item.danger && "text-danger",
-                )}
+                className={clsx(menuItemClass, item.danger && "text-danger")}
               >
                 {item.icon && (
                   <span

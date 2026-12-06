@@ -18,6 +18,7 @@ export const ui = {
     showAll: "Näytä kaikki",
     trend: "Trendi {{rate}}",
     seriesTrend: "{{series}}: trendi {{rate}}",
+    seriesRate: "{{series}} {{rate}}",
     trendInRange: "{{trends}} näkyvällä aikavälillä",
     axisDay: "{d}. {MMM}",
   },

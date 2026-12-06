@@ -26,13 +26,21 @@ import { SectionHeading } from "../../components/headings.tsx";
 import { listClass, rowClass } from "../../components/list.ts";
 import { Empty, PageHeader, Screen } from "../../components/page.tsx";
 import { Segmented } from "../../components/segmented.tsx";
+import { Select } from "../../components/select.tsx";
 import { useDbQuery } from "../../db/react.tsx";
 import { i18n } from "../../i18n/index.ts";
+import { usePreference } from "../../lib/preference.ts";
 import { periodOptions } from "../history/period.ts";
 import { usePeriodFrom } from "./body-page.tsx";
 import { EditMetricSheet } from "./edit-metric-sheet.tsx";
 import { LogSheet } from "./log-sheet.tsx";
 import { MeasurementSheet } from "./measurement-sheet.tsx";
+import {
+  defaultSmoothing,
+  parseSmoothing,
+  smoothedFrom,
+  smoothingOptions,
+} from "./smoothing.ts";
 import {
   formatChange,
   formatDay,
@@ -76,14 +84,14 @@ type Side = MeasurementSide | null;
 /** The metric's series, oldest first: one per side that has values. */
 function sideSeries(detail: MetricDetail, from: number | null) {
   const order: Side[] = detail.metric.sided ? ["left", "right", null] : [null];
-  const oldestFirst = [...detail.measurements]
-    .reverse()
-    .filter((m) => from === null || m.at >= from);
+  const oldestFirst = [...detail.measurements].reverse();
   return order.flatMap((side) => {
-    const points = oldestFirst.filter(
+    const all = oldestFirst.filter(
       (m) => !detail.metric.sided || m.side === side,
     );
-    return points.length > 0 ? [{ side, points }] : [];
+    const points = all.filter((m) => from === null || m.at >= from);
+    // `all` also has the values before the period, which smoothing averages.
+    return points.length > 0 ? [{ side, points, all }] : [];
   });
 }
 
@@ -201,32 +209,58 @@ function MetricChart(props: {
   const { t } = useTranslation();
   const { metric, units } = props;
   const unit = metricDisplayUnit(metric.unit, units);
-  const series: TimeSeries[] = props.series.map((s, i) => ({
-    id: s.side ?? "none",
-    label: sideName(metric.name, s.side),
-    points: s.points.map((m) => ({
-      t: m.at,
-      v: m.value,
-      ...(m.note && { detail: m.note }),
-    })),
-    kind: "line",
-    color: seriesColor(i),
-    trend: true,
-  }));
+  const options = smoothingOptions();
+  // Of this device, like the period: how much to smooth is a way of looking.
+  const [smoothing, setSmoothing] = usePreference(
+    `metric-smoothing:${metric.id}`,
+    options.map((o) => o.value),
+    String(defaultSmoothing(metric)),
+  );
+  const series: TimeSeries[] = props.series.map((s, i) => {
+    const smoothed = smoothedFrom(
+      s.all.map((m) => ({ at: m.at, value: m.value })),
+      parseSmoothing(smoothing),
+      s.points[0]?.at ?? null,
+    );
+    return {
+      id: s.side ?? "none",
+      label: sideName(metric.name, s.side),
+      points: s.points.map((m) => ({
+        t: m.at,
+        v: m.value,
+        ...(m.note && { detail: m.note }),
+      })),
+      kind: "line",
+      color: seriesColor(i),
+      trend: true,
+      ...(smoothed && { smoothed }),
+    };
+  });
   return (
-    <TimeChart
-      label={metric.name}
-      height={260}
-      series={series}
-      formatValue={(v) => formatValueWithUnit(v, metric, units)}
-      formatTime={formatDayTime}
-      formatTrend={(perDay) => {
-        const value = formatChange(perDay * DAYS_PER_MONTH, metric, units);
-        return unit
-          ? t("body.metric.trend", { value, unit })
-          : t("body.metric.trendNoUnit", { value });
-      }}
-    />
+    <>
+      <div className="flex pb-2">
+        <Select
+          label={t("body.smoothing.label")}
+          size="sm"
+          value={smoothing}
+          onChange={setSmoothing}
+          options={options}
+        />
+      </div>
+      <TimeChart
+        label={metric.name}
+        height={260}
+        series={series}
+        formatValue={(v) => formatValueWithUnit(v, metric, units)}
+        formatTime={formatDayTime}
+        formatTrend={(perDay) => {
+          const value = formatChange(perDay * DAYS_PER_MONTH, metric, units);
+          return unit
+            ? t("body.metric.trend", { value, unit })
+            : t("body.metric.trendNoUnit", { value });
+        }}
+      />
+    </>
   );
 }
 

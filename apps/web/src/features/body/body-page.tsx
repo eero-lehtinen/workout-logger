@@ -17,6 +17,7 @@ import { Segmented } from "../../components/segmented.tsx";
 import { useDbQuery } from "../../db/react.tsx";
 import { deviceTimeZone, todayIso } from "../../lib/format.ts";
 import { periodOptions, periodStart, usePeriod } from "../history/period.ts";
+import { CombinedChart } from "./chart/combined-chart.tsx";
 import { LogSheet } from "./log-sheet.tsx";
 import { isListed } from "./metrics.ts";
 import { ReorderMetricsSheet } from "./reorder-metrics-sheet.tsx";
@@ -47,6 +48,7 @@ type Sheet = "log" | "pick" | "reorder" | null;
 export function BodyPage() {
   const { t } = useTranslation();
   const metrics = useDbQuery("metrics", { pointsFrom: null });
+  const views = useDbQuery("chartViews");
   const units = useDisplayUnits();
   const { period, setPeriod, from } = usePeriodFrom();
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -93,6 +95,9 @@ export function BodyPage() {
         </PageHeader>
       }
     >
+      {(listed.length > 0 || views.length > 0) && (
+        <CombinedChart metrics={metrics} from={from} />
+      )}
       {listed.length === 0 ? (
         <EmptyBody onLog={() => setSheet("log")} />
       ) : (

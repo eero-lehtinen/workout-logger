@@ -28,6 +28,11 @@ export interface TimeSeries {
   kind: "line" | "points";
   color: ChartColor;
   /**
+   * A line drawn over the points, e.g. their trailing mean. The points then
+   * show as faint dots, whatever the `kind`.
+   */
+  smoothed?: readonly TimePoint[];
+  /**
    * Draws a least-squares line through the points in view, refitted on
    * zoom, and states its rate below the chart (`formatTrend`).
    */
@@ -47,6 +52,46 @@ export interface TimeChartProps {
   height?: ChartHeight;
   /** Tapping or clicking a point. */
   onSelect?: (seriesId: string, index: number) => void;
+}
+
+/** A series of a `MultiTimeChart`, with its own unit. */
+export interface MultiSeries {
+  id: string;
+  label: string;
+  /** Sorted by `t`. */
+  points: readonly TimePoint[];
+  color: ChartColor;
+  /**
+   * The line to draw instead of one through `points`, which then stay as
+   * faint dots under it.
+   */
+  smoothed?: readonly TimePoint[];
+  /** Axis and tooltip text for a value, e.g. "102.5 kg". */
+  formatValue: (v: number) => string;
+  /** Text for the trend's rate per day, e.g. "+0.8 kg per month". */
+  formatTrend?: (perDay: number) => string;
+}
+
+export interface MultiTimeChartProps {
+  series: readonly MultiSeries[];
+  /**
+   * `stacked`: a panel per series, each with its own value axis, on one time
+   * axis. `overlay`: one panel, each series as % change from its first value
+   * in view.
+   */
+  mode: "stacked" | "overlay";
+  /** Accessible name. */
+  label: string;
+  /** Tooltip heading for a time. */
+  formatTime: (t: number) => string;
+  /** A time's day, to name the day of a value older than the crosshair. */
+  formatDay: (t: number) => string;
+  /** Overlay mode's axis and tooltip text, e.g. "+3.2 %". */
+  formatPercent: (v: number) => string;
+  /** Overlay mode's trend text for a rate in percentage points per day. */
+  formatPercentTrend?: (perDay: number) => string;
+  /** By default stacked panels take a fixed height each. */
+  height?: ChartHeight;
 }
 
 export interface Bar {

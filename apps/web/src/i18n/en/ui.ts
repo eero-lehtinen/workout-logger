@@ -16,6 +16,7 @@ export const ui = {
     showAll: "Show all",
     trend: "Trend {{rate}}",
     seriesTrend: "{{series}} trend {{rate}}",
+    seriesRate: "{{series}} {{rate}}",
     trendInRange: "{{trends}} in the shown range",
     axisDay: "{MMM} {d}",
   },
