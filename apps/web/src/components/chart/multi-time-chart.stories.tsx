@@ -82,6 +82,26 @@ export const Stacked: StoryObj = {
   },
 };
 
+/**
+ * A series that starts halfway: its panel keeps the time axis of the
+ * others, so its first point is in the middle.
+ */
+export const LaterStart: StoryObj = {
+  render: () => {
+    const [first, second] = series as [MultiSeries, MultiSeries];
+    const half = weight[Math.floor(weight.length / 2)]?.t ?? 0;
+    const late = {
+      ...second,
+      points: second.points.filter((p) => p.t >= half),
+    };
+    return <MultiTimeChart {...shared} series={[first, late]} mode="stacked" />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("img", { name: "Cut" })).toBeVisible();
+  },
+};
+
 /** One panel: each series as % change from its first value in view. */
 export const Overlay: StoryObj = {
   render: () => <MultiTimeChart {...shared} mode="overlay" />,

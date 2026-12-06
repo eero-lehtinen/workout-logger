@@ -240,6 +240,9 @@ function stackedOption(
         )
       : PANEL_HEIGHT;
   const indexes = shown.map((_, i) => i);
+  // One range for every panel: the zoom is a share of each axis' range, so
+  // axes fitted to their own series would put a day at different places.
+  const span = seriesSpan(shown);
   return {
     ...baseOption(theme),
     axisPointer: { link: [{ xAxisIndex: "all" }] },
@@ -252,6 +255,7 @@ function stackedOption(
     })),
     xAxis: shown.map((_, i) => ({
       ...timeAxis(theme),
+      ...(span && { min: span.start, max: span.end }),
       gridIndex: i,
       ...(i < count - 1 && { axisLabel: { show: false } }),
     })),
