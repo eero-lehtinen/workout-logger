@@ -7,6 +7,12 @@ import {
   substitutionOptions,
 } from "./exercises.ts";
 import { exerciseHistory, sessionsInRange, trainingStats } from "./history.ts";
+import {
+  chartViews,
+  metricDetail,
+  metrics,
+  seriesPoints,
+} from "./measurements.ts";
 import { routineDetail, routines } from "./routines.ts";
 import { recentSessions, sessionView, startOptions } from "./sessions.ts";
 import { settings } from "./settings.ts";
@@ -29,6 +35,10 @@ export const QUERIES = {
   routines,
   routineDetail,
   syncStatus,
+  metrics,
+  metricDetail,
+  chartViews,
+  seriesPoints,
 } satisfies Record<string, QueryDef<never, unknown>>;
 
 /** The queries to refetch after a commit that changed `tables`. */
@@ -59,6 +69,15 @@ export type {
   ExerciseHistory,
   TrainingStats,
 } from "./history.ts";
+export type {
+  ChartViewItem,
+  MeasurementItem,
+  MetricDetail,
+  MetricItem,
+  MetricSideSummary,
+  ResolvedSeries,
+  SeriesData,
+} from "./measurements.ts";
 export type {
   LoggedSet,
   MarkerExplanation,

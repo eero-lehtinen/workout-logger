@@ -1,7 +1,7 @@
 import type { Generated } from "kysely";
 
 /** Domain schema version, also the `v` of synced rows. See docs/migrations.md. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** SQLite has no boolean type. */
 export type Flag = 0 | 1;
@@ -14,6 +14,8 @@ export type ExerciseType =
   | "distance_time";
 export type SessionEndReason = "manual" | "unknown";
 export type MeasurementSource = "manual" | "health_connect" | "import";
+export type MeasurementSide = "left" | "right";
+export type ChartMode = "stacked" | "overlay";
 
 interface SyncedColumns {
   id: string;
@@ -106,6 +108,8 @@ export interface MetricTable extends SyncedColumns {
   builtin_key: string | null;
   position: string;
   archived: Flag;
+  /** Measured separately on the left and the right, e.g. an upper arm. */
+  sided: Flag;
 }
 
 export interface MeasurementTable extends SyncedColumns {
@@ -115,6 +119,17 @@ export interface MeasurementTable extends SyncedColumns {
   source: MeasurementSource;
   external_id: string | null;
   note: string;
+  /** Null on an unsided metric, and on a sided one's values without a side. */
+  side: MeasurementSide | null;
+}
+
+/** A named, saved chart of the Body view. */
+export interface ChartViewTable extends SyncedColumns {
+  name: string;
+  position: string;
+  mode: ChartMode;
+  /** JSON array of series references; see `domain/series-ref.ts`. */
+  series_json: string;
 }
 
 /** `id` is the setting key. */
@@ -136,6 +151,7 @@ export interface SyncedTables {
   metric: MetricTable;
   measurement: MeasurementTable;
   setting: SettingTable;
+  chart_view: ChartViewTable;
 }
 
 export type SyncedTableName = keyof SyncedTables;
@@ -248,7 +264,7 @@ export const SYNCED_COLUMNS: {
     "duration_s",
     "distance_m",
   ],
-  metric: ["name", "unit", "builtin_key", "position", "archived"],
+  metric: ["name", "unit", "builtin_key", "position", "archived", "sided"],
   measurement: [
     "metric_id",
     "measured_at",
@@ -256,8 +272,10 @@ export const SYNCED_COLUMNS: {
     "source",
     "external_id",
     "note",
+    "side",
   ],
   setting: ["value_json"],
+  chart_view: ["name", "position", "mode", "series_json"],
 };
 
 export const SYNCED_TABLES = Object.keys(SYNCED_COLUMNS) as SyncedTableName[];

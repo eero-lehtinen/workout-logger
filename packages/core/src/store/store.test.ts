@@ -24,6 +24,7 @@ const metric = {
   unit: "%",
   position: "a0",
   archived: 0,
+  sided: 0,
 } as const;
 
 async function row(store: Store, table: "metric" | "setting", id: string) {

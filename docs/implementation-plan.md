@@ -21,7 +21,7 @@ These are human estimates. AI agents can do large phases very quickly.
 | **M1: FitNotes replaced** | 9 | Android app with a reliable rest timer, sync between phone and web, server backups running, history and records. Workouts are logged only here from now on. |
 | **M2: other users** | 11 | Google sign-in, sign-up up to an account cap, quotas, admin, account deletion. |
 
-Both milestones are reached and every phase is done. What's left is in
+Both milestones are reached. Phase 12 is planned; the rest is in
 [future work](#future-work).
 
 ## Phase 0: Scaffolding (S) [done]
@@ -265,15 +265,22 @@ planned warning for an on-device snapshot older than 7 days was dropped:
 snapshots are written only when a session ends, so their age alone says
 nothing.
 
+## Phase 12: Measurements (L)
+
+Detailed plan: [plans/measurements.md](plans/measurements.md).
+
+- Health Connect spike on the phone [done]: a sideloaded app gets read permissions and history access.
+- Built-in metrics, queries, commands, and series functions in `core`.
+- A Body view in the History tab: metrics with manual entry, several values in one sheet, left and right sides.
+- Combined chart of metrics and exercise series, saved as named, synced views: stacked panels and normalized overlay, smoothing, trends.
+- Measurement import from a CSV file or pasted text.
+- Health Connect import of body weight, body fat, and lean body mass through an own Kotlin plugin.
+
+**Exit:** on the owner's phone, body weight arrives from Health Connect, and one chart shows it with a hand-logged circumference and an exercise's e1RM.
+
 ## Future work
 
 Not scheduled. When work on an item starts, give it a phase above.
-
-### Measurements (M)
-
-- Metrics and measurements UI with manual entry.
-- Health Connect import (plugin choice, permissions, history access, deterministic writes).
-- Combined chart: stacked panels and normalized overlay, smoothing.
 
 ### CLI (S–M)
 

@@ -4,7 +4,11 @@ import type { IsoDate } from "./domain/calendar.ts";
 import { DEFAULT_E1RM_REP_CAP } from "./domain/e1rm.ts";
 import { normalizeResets } from "./domain/record-eras.ts";
 import { DEFAULT_IDLE_THRESHOLD_MS } from "./domain/session-end.ts";
-import { DEFAULT_WEIGHT_INCREMENT } from "./domain/units.ts";
+import {
+  DEFAULT_WEIGHT_INCREMENT,
+  type DisplayUnits,
+  type LengthUnit,
+} from "./domain/units.ts";
 import type { Database } from "./schema/tables.ts";
 import type { Writer } from "./store/write.ts";
 
@@ -12,6 +16,15 @@ const number = (min: number, max: number) =>
   v.pipe(v.number(), v.minValue(min), v.maxValue(max));
 const integer = (min: number, max: number) =>
   v.pipe(v.number(), v.integer(), v.minValue(min), v.maxValue(max));
+
+/** Health Connect record types the app can import, each into one built-in metric. */
+export const HEALTH_TYPES = ["weight", "body_fat", "lean_body_mass"] as const;
+export type HealthType = (typeof HEALTH_TYPES)[number];
+
+export interface HealthConnectSetting {
+  types: HealthType[];
+  sources_off: string[];
+}
 
 export const ALERT_VOLUME_MIN = 5;
 export const MAX_RECORD_RESETS = 100;
@@ -74,6 +87,32 @@ export const SETTINGS = {
     schema: v.picklist(["monday", "sunday"]),
     default: "monday",
   },
+  /**
+   * The display unit of metrics stored in cm. Null follows the weight unit
+   * (`lengthUnit`).
+   */
+  length_unit: {
+    schema: v.nullable(v.picklist(["cm", "in"])),
+    default: null as LengthUnit | null,
+  },
+  /**
+   * What the Health Connect import reads: the record types the user turned
+   * on, and the writing apps (package names) turned off. Synced, so a second
+   * phone imports the same; each phone still needs its own permissions.
+   */
+  health_connect: {
+    schema: v.object({
+      types: v.pipe(
+        v.array(v.picklist(HEALTH_TYPES)),
+        v.transform((types) => HEALTH_TYPES.filter((t) => types.includes(t))),
+      ),
+      sources_off: v.pipe(
+        v.array(v.pipe(v.string(), v.maxLength(255))),
+        v.maxLength(100),
+      ),
+    }),
+    default: { types: [], sources_off: [] } as HealthConnectSetting,
+  },
 } as const satisfies Record<
   string,
   { schema: v.GenericSchema; default: unknown }
@@ -86,6 +125,19 @@ export type Settings = {
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
+
+/** Someone who weighs in pounds measures in inches, unless they chose otherwise. */
+export function lengthUnit(
+  settings: Pick<Settings, "length_unit" | "weight_unit">,
+): LengthUnit {
+  return settings.length_unit ?? (settings.weight_unit === "lb" ? "in" : "cm");
+}
+
+export function displayUnits(
+  settings: Pick<Settings, "length_unit" | "weight_unit">,
+): DisplayUnits {
+  return { weight: settings.weight_unit, length: lengthUnit(settings) };
+}
 
 export function defaultSettings(): Settings {
   const settings: Record<string, unknown> = {};

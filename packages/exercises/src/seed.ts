@@ -82,6 +82,7 @@ export function catalogRows(): DeterministicRow[] {
         builtin_key: metric.key,
         position,
         archived: 0,
+        sided: metric.sided ? 1 : 0,
       },
     });
   }
