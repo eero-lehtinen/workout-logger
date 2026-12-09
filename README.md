@@ -18,11 +18,11 @@ backs up to R2. A CLI and more analytics are future work; see [docs/implementati
 
 Phone:
 
-![Phone screens: today, session, logging, adding an exercise, exercise history, calendar, routines, exercises, settings, dark theme](docs/screenshots/phone.webp)
+![Phone screens: today, session, logging, adding an exercise, exercise history, calendar, routines, exercises, measurements, combined measurement chart in dark theme](docs/screenshots/phone.webp)
 
 Desktop:
 
-![Desktop screens: session and logging, exercise history, calendar and frequency, routines, exercises, today in dark theme](docs/screenshots/pc.webp)
+![Desktop screens: session and logging, exercise history, calendar and frequency, routines, measurements chart, today in dark theme](docs/screenshots/pc.webp)
 
 ## Documentation
 

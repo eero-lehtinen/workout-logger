@@ -73,14 +73,14 @@ const collages: Collage[] = [
         caption: "Catalog with your latest sets",
       },
       {
-        story: "screens-settings--server-usage",
-        title: "Settings",
-        caption: "Sync, units, timers",
+        story: "screens-body--body",
+        title: "Measurements",
+        caption: "Body weight and tape measures",
       },
       {
-        story: "screens-history--exercise-history-dark",
-        title: "Dark theme",
-        caption: "Every screen, light and dark",
+        story: "screens-body-chart--stacked-dark",
+        title: "Combined chart, dark",
+        caption: "Weight, measurements and lifts together",
       },
     ],
   },
@@ -104,7 +104,7 @@ const collages: Collage[] = [
       {
         story: "screens-history--calendar-busy-days",
         title: "Calendar and frequency",
-        caption: "Sessions per week, days between sessions, sets per muscle",
+        caption: "Sessions per week and days between sessions",
       },
       {
         story: "screens-routines--add-builtin",
@@ -112,9 +112,9 @@ const collages: Collage[] = [
         caption: "Workout days in columns, with alternatives per exercise",
       },
       {
-        story: "screens-exercises--logged-stats",
-        title: "Exercises",
-        caption: "Catalog filtered by muscle, sorted by recent use",
+        story: "screens-body-chart--stacked-pc",
+        title: "Measurements",
+        caption: "Body weight, tape measures and lifts on one timeline",
       },
       {
         story: "screens-session--today-dark",
@@ -218,6 +218,15 @@ async function shoot(
       `${story} failed at ${collage.frame} size: ${await outcome.jsonValue()}`,
     );
   }
+  // A play function may leave a toast, such as an undo offer, over the screen.
+  await page.addStyleTag({
+    content: '[role="region"][aria-label="Notifications"] { display: none; }',
+  });
+  // Focus rings left by the play function read as stray outlines in a still.
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement)
+      document.activeElement.blur();
+  });
   // Charts animate in after the story reports it has rendered.
   await page.waitForTimeout(800);
   const image = await page.screenshot();
