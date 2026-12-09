@@ -22,14 +22,21 @@ import {
  * `preventDefaultMouseMove: false` on the inside zoom (see `zoomOptions`),
  * and our own pinch.
  */
-export function useEChart(el: HTMLElement | null): ECharts | null {
+export function useEChart(
+  el: HTMLElement | null,
+  /** Changing this (e.g. toggling the zoom slider) recreates the instance. */
+  key?: unknown,
+): ECharts | null {
   const [chart, setChart] = useState<ECharts | null>(null);
   const language = useCurrentLanguage();
   useEffect(() => {
+    void key;
     if (!el) return;
     const instance = echarts.init(el, null, { locale: chartLocale(language) });
     instance.setOption({ tooltip: tooltipPlacement(el) });
-    const resize = new ResizeObserver(() => instance.resize());
+    const resize = new ResizeObserver(() => {
+      if (!instance.isDisposed()) instance.resize();
+    });
     resize.observe(el);
     const wheel = (e: Event) => {
       if (!(e as WheelEvent).ctrlKey) e.stopPropagation();
@@ -48,7 +55,7 @@ export function useEChart(el: HTMLElement | null): ECharts | null {
       instance.dispose();
       setChart(null);
     };
-  }, [el, language]);
+  }, [el, language, key]);
   return chart;
 }
 
@@ -56,7 +63,7 @@ export function useEChart(el: HTMLElement | null): ECharts | null {
  * Applies `option` whenever it changes. Series are replaced, not merged, so
  * a removed series disappears; the zoom range is kept, since options never
  * set one. A chart whose panels come and go with its series replaces
- * `panels` too: its grids and axes.
+ * `panels` too: its grids, axes, and panel titles.
  */
 export function useChartOption(
   chart: ECharts | null,
@@ -64,8 +71,11 @@ export function useChartOption(
   panels = false,
 ) {
   useEffect(() => {
-    chart?.setOption(option, {
-      replaceMerge: panels ? ["series", "grid", "xAxis", "yAxis"] : ["series"],
+    if (!chart || chart.isDisposed()) return;
+    chart.setOption(option, {
+      replaceMerge: panels
+        ? ["series", "grid", "xAxis", "yAxis", "title"]
+        : ["series"],
     });
   }, [chart, option, panels]);
 }
@@ -119,7 +129,7 @@ export function useZoomReset(chart: ECharts | null, resetKey: string) {
   }, [chart]);
 
   useEffect(() => {
-    if (!chart || !resetKey) return;
+    if (!chart || !resetKey || chart.isDisposed()) return;
     chart.dispatchAction({ type: "dataZoom", start: 0, end: 100 });
     hideTooltip(chart);
   }, [chart, resetKey]);

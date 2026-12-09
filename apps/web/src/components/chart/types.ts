@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ChartColor } from "./theme.ts";
 
 /**
@@ -83,6 +84,15 @@ export interface MultiSeries {
   formatTrend?: (perDay: number) => string;
 }
 
+/** Computed range and trend for one series of a `MultiTimeChart` in the visible window. */
+export interface MultiSeriesStats {
+  id: string;
+  /** Real value bounds in view (only in `scaled` mode when points exist). */
+  range?: string | undefined;
+  /** Trend rate in view, formatted by `formatTrend` or `formatPercentTrend`. */
+  trend?: string | undefined;
+}
+
 export interface MultiTimeChartProps {
   series: readonly MultiSeries[];
   /**
@@ -104,6 +114,11 @@ export interface MultiTimeChartProps {
   /** By default stacked panels take a fixed height each. */
   height?: ChartHeight;
   resize?: ChartResize;
+  /** Replaces the default legend/stats below the chart (e.g. with interactive rows). */
+  renderFooter?: (info: {
+    stats: ReadonlyMap<string, MultiSeriesStats>;
+    zoomed: boolean;
+  }) => ReactNode;
 }
 
 export interface Bar {

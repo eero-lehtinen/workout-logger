@@ -13,6 +13,7 @@ import { clsx } from "clsx";
 import {
   Check,
   ChevronDown,
+  ChevronUp,
   Dumbbell,
   Plus,
   Ruler,
@@ -21,6 +22,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { seriesColor, useChartTheme } from "../../../components/chart/theme.ts";
+import type { MultiSeriesStats } from "../../../components/chart/types.ts";
 import {
   menuItemClass,
   menuPopupClass,
@@ -36,9 +38,6 @@ import {
   smoothingOptions,
 } from "../smoothing.ts";
 import { addableMetricSeries, seriesLabel, toViewSeries } from "./series.ts";
-
-const chipClass =
-  "inline-flex h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-raised pr-2 pl-3 text-sm font-medium text-ink ring-1 ring-rule outline-none select-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ink data-popup-open:bg-surface";
 
 function Popup(props: { children: ReactNode }) {
   const collisionPadding = usePopupCollisionPadding();
@@ -73,12 +72,15 @@ function RadioItem(props: { value: string; label: string }) {
 const groupLabelClass = "px-3 pt-2 pb-1 text-xs font-medium text-ink-muted";
 
 /**
- * The series of a view, each a chip in its chart color that opens its
- * options, and "Add". Every change is saved to the view at once.
+ * The interactive legend below the combined chart: each series is one row with
+ * its color, range (in Own scale), and trend rate; tapping opens its options.
+ * Every change is saved to the view at once.
  */
-export function SeriesChips(props: {
+export function SeriesLegend(props: {
   view: ChartViewItem;
   metrics: readonly MetricItem[];
+  stats?: ReadonlyMap<string, MultiSeriesStats> | undefined;
+  zoomed?: boolean | undefined;
 }) {
   const { t } = useTranslation();
   const command = useCommand();
@@ -96,33 +98,54 @@ export function SeriesChips(props: {
     );
   const full = view.series.length >= MAX_VIEW_SERIES;
   const addable = addableMetricSeries(props.metrics, view.series);
+  const hasStats = view.series.some((s) => {
+    const stat = props.stats?.get(seriesKey(s));
+    return Boolean(stat?.range || stat?.trend);
+  });
 
   return (
-    <>
-      <ul
-        aria-label={t("body.chart.series")}
-        className="flex flex-wrap items-center gap-2"
-      >
-        {view.series.map((s, i) => (
-          <li key={seriesKey(s)} className="min-w-0">
-            <SeriesChip
-              series={s}
-              index={i}
-              taken={view.series}
-              onChange={(patch) => change(seriesKey(s), patch)}
-              onRemove={() =>
-                save(
-                  view.series.filter((other) => other !== s).map(toViewSeries),
-                )
-              }
-            />
-          </li>
-        ))}
-        {!full && (
-          <li>
+    <div className="pt-2">
+      {props.zoomed && hasStats && (
+        <p className="pb-1 text-xs text-ink-muted">
+          {t("ui.chart.shownRangeNote")}
+        </p>
+      )}
+      <div className="overflow-hidden rounded-2xl bg-raised ring-1 ring-rule">
+        {view.series.length > 0 && (
+          <ul
+            aria-label={t("body.chart.series")}
+            className="dividers flex flex-col"
+          >
+            {view.series.map((s, i) => {
+              const key = seriesKey(s);
+              return (
+                <li key={key} className="min-w-0">
+                  <SeriesRow
+                    series={s}
+                    index={i}
+                    stat={props.stats?.get(key)}
+                    taken={view.series}
+                    onChange={(patch) => change(key, patch)}
+                    onRemove={() =>
+                      save(
+                        view.series
+                          .filter((other) => other !== s)
+                          .map(toViewSeries),
+                      )
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {!full ? (
+          <div
+            className={clsx(view.series.length > 0 && "border-t border-rule")}
+          >
             <Menu.Root>
-              <Menu.Trigger className={clsx(chipClass, "pl-2.5 pr-3")}>
-                <Plus size={16} />
+              <Menu.Trigger className="flex h-10 w-full items-center justify-center gap-1.5 text-sm font-medium text-ink-muted outline-none select-none hover:bg-surface hover:text-ink focus-visible:bg-surface focus-visible:text-ink data-popup-open:bg-surface data-popup-open:text-ink">
+                <Plus size={16} aria-hidden />
                 {t("body.chart.add")}
               </Menu.Trigger>
               <Popup>
@@ -142,14 +165,13 @@ export function SeriesChips(props: {
                 </Menu.Item>
               </Popup>
             </Menu.Root>
-          </li>
+          </div>
+        ) : (
+          <p className="border-t border-rule px-3 py-2 text-center text-xs text-ink-muted">
+            {t("body.chart.full", { count: MAX_VIEW_SERIES })}
+          </p>
         )}
-      </ul>
-      {full && (
-        <p className="pt-1.5 text-sm text-ink-muted">
-          {t("body.chart.full", { count: MAX_VIEW_SERIES })}
-        </p>
-      )}
+      </div>
       <Sheet
         open={adding === "metric"}
         onOpenChange={(open) => !open && setAdding(null)}
@@ -205,20 +227,94 @@ export function SeriesChips(props: {
           ]);
         }}
       />
-    </>
+    </div>
   );
 }
 
-function SeriesChip(props: {
+/**
+ * Slim summary bar at the bottom of the full-screen chart; tapping expands
+ * the full interactive legend in place so the plot keeps most of the screen.
+ */
+export function FullScreenLegend(props: {
+  view: ChartViewItem;
+  metrics: readonly MetricItem[];
+  stats: ReadonlyMap<string, MultiSeriesStats>;
+  zoomed: boolean;
+}) {
+  const { t } = useTranslation();
+  const theme = useChartTheme();
+  const [expanded, setExpanded] = useState(false);
+  const { view, stats } = props;
+  const withTrends = view.series.flatMap((s, index) => {
+    const trend = stats.get(seriesKey(s))?.trend;
+    return trend ? [{ key: seriesKey(s), index, text: trend }] : [];
+  });
+  const summaryItems =
+    withTrends.length > 0
+      ? withTrends
+      : view.series.map((s, index) => ({
+          key: seriesKey(s),
+          index,
+          text: seriesLabel(s),
+        }));
+
+  return (
+    <div className="flex shrink-0 flex-col gap-2 pt-2">
+      {expanded && (
+        <div className="max-h-[45dvh] overflow-y-auto">
+          <SeriesLegend
+            view={view}
+            metrics={props.metrics}
+            stats={stats}
+            zoomed={props.zoomed}
+          />
+        </div>
+      )}
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((was) => !was)}
+        className="flex min-h-10 w-full items-center gap-2 rounded-xl bg-raised px-3 text-left text-xs ring-1 ring-rule outline-none select-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ink"
+      >
+        <span className="tabular flex min-w-0 flex-1 items-center gap-3 overflow-hidden whitespace-nowrap text-ink-muted">
+          {summaryItems.map((item) => (
+            <span
+              key={item.key}
+              className="inline-flex shrink-0 items-center gap-1.5"
+            >
+              <span
+                aria-hidden
+                className="size-2 shrink-0 rounded-full"
+                style={{ background: theme.colors[seriesColor(item.index)] }}
+              />
+              <span className="font-medium text-ink">{item.text}</span>
+            </span>
+          ))}
+        </span>
+        <span className="flex shrink-0 items-center gap-1 font-medium text-ink-muted">
+          {t("body.chart.seriesCount", { count: view.series.length })}
+          {expanded ? (
+            <ChevronDown size={15} aria-hidden />
+          ) : (
+            <ChevronUp size={15} aria-hidden />
+          )}
+        </span>
+      </button>
+    </div>
+  );
+}
+
+function SeriesRow(props: {
   series: ResolvedSeries;
   index: number;
+  stat: MultiSeriesStats | undefined;
   taken: readonly ResolvedSeries[];
   onChange: (patch: (s: ResolvedSeries) => ViewSeries) => void;
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
   const theme = useChartTheme();
-  const { series: s } = props;
+  const { series: s, stat } = props;
   const label = seriesLabel(s);
   const taken = new Set(props.taken.map(seriesKey));
   const values =
@@ -229,16 +325,34 @@ function SeriesChip(props: {
       : [];
   return (
     <Menu.Root>
-      <Menu.Trigger
-        aria-label={t("body.chart.seriesMenu", { name: label })}
-        className={chipClass}
-      >
+      <Menu.Trigger className="flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left text-sm outline-none select-none hover:bg-surface focus-visible:bg-surface data-popup-open:bg-surface">
         <span
           aria-hidden
           className="size-2.5 shrink-0 rounded-full"
           style={{ background: theme.colors[seriesColor(props.index)] }}
         />
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium text-ink">{label}</span>
+          {stat?.range && (
+            <span className="tabular block truncate text-xs text-ink-muted sm:hidden">
+              {stat.range}
+            </span>
+          )}
+        </span>
+        {(stat?.range || stat?.trend) && (
+          <span className="tabular flex shrink-0 items-baseline gap-3">
+            {stat.range && (
+              <span className="hidden text-xs text-ink-muted sm:inline">
+                {stat.range}
+              </span>
+            )}
+            {stat.trend && (
+              <span className="text-xs font-semibold text-ink sm:text-sm">
+                {stat.trend}
+              </span>
+            )}
+          </span>
+        )}
         <ChevronDown
           size={15}
           className="shrink-0 text-ink-muted"

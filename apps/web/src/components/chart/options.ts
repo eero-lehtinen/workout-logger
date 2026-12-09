@@ -7,7 +7,12 @@ import type {
 } from "echarts";
 import { i18n } from "../../i18n/index.ts";
 import { echarts } from "./echarts.ts";
-import { finePointer, sliderHeight, zoomSpace } from "./layout.ts";
+import {
+  finePointer,
+  SLIDER_HEIGHT,
+  showZoomSlider,
+  zoomSpace,
+} from "./layout.ts";
 import type { ChartTheme } from "./theme.ts";
 
 /* Shared look of every chart: the theme's tokens on ECharts' options. */
@@ -32,13 +37,16 @@ export function baseOption(theme: ChartTheme) {
   };
 }
 
-/** The plot area; `zoomable` leaves room for the slider below it. */
-export function grid(zoomable: boolean): GridComponentOption {
+/** The plot area; `zoomable` leaves room for the slider when it is shown. */
+export function grid(
+  zoomable: boolean,
+  slider = showZoomSlider(),
+): GridComponentOption {
   return {
     left: 0,
     right: 4,
     top: 10,
-    bottom: zoomable ? zoomSpace() : 0,
+    bottom: zoomable ? zoomSpace(slider) : 0,
     outerBoundsMode: "same",
     outerBoundsContain: "axisLabel",
   };
@@ -131,30 +139,35 @@ function handleIcon(hitHalfWidth: number) {
 }
 
 /**
- * Ctrl+wheel zoom, mouse drag pans, and a slider below the plot for both
- * (pinch is `attachPinchZoom`). A one-finger drag must not pan: it would fight the page's
- * vertical scroll, so on touch screens it moves the crosshair instead.
- * `preventDefaultMouseMove: false` matters even then, because ECharts calls
- * `preventDefault` on a drag before checking `moveOnMouseMove`.
+ * Ctrl+wheel zoom and mouse-drag pan; desktop viewports also get a slider
+ * below the plot, while touch and narrow viewports keep that height for the
+ * plot and rely on pinch zoom (`attachPinchZoom`). A one-finger drag must not
+ * pan: it would fight the page's vertical scroll, so on touch screens it moves
+ * the crosshair instead. `preventDefaultMouseMove: false` matters even then,
+ * because ECharts calls `preventDefault` on a drag before checking
+ * `moveOnMouseMove`.
  */
 export function zoomOptions(
   theme: ChartTheme,
   xAxisIndex: number | number[] = 0,
+  slider = showZoomSlider(),
 ): DataZoomComponentOption[] {
   const fine = finePointer();
   const ink = theme.colors.ink;
   const muted = theme.colors["ink-muted"];
+  const inside: DataZoomComponentOption = {
+    type: "inside",
+    xAxisIndex,
+    filterMode: "filter",
+    zoomOnMouseWheel: "ctrl",
+    moveOnMouseWheel: false,
+    moveOnMouseMove: fine,
+    preventDefaultMouseMove: false,
+    minValueSpan: MIN_ZOOM_SPAN,
+  };
+  if (!slider) return [inside];
   return [
-    {
-      type: "inside",
-      xAxisIndex,
-      filterMode: "filter",
-      zoomOnMouseWheel: "ctrl",
-      moveOnMouseWheel: false,
-      moveOnMouseMove: fine,
-      preventDefaultMouseMove: false,
-      minValueSpan: MIN_ZOOM_SPAN,
-    },
+    inside,
     {
       type: "slider",
       xAxisIndex,
@@ -163,11 +176,11 @@ export function zoomOptions(
       // handles from the last dispatched range. With the default 100 ms
       // throttle, that range trails the pointer and the handles lag behind.
       throttle: 0,
-      height: sliderHeight(),
+      height: SLIDER_HEIGHT,
       bottom: 2,
       // Room for half of each handle's hit area at the ends.
-      left: fine ? 2 : 18,
-      right: fine ? 6 : 18,
+      left: 2,
+      right: 6,
       // Brushing makes the filler inert and leaves only a thin strip along
       // its top edge for moving the window.
       brushSelect: false,
@@ -184,7 +197,7 @@ export function zoomOptions(
         lineStyle: { color: ink, width: 1, opacity: 0.7 },
         areaStyle: { opacity: 0 },
       },
-      handleIcon: handleIcon(fine ? 14 : 24),
+      handleIcon: handleIcon(14),
       handleSize: "100%",
       handleStyle: { color: theme.raised, borderColor: muted, borderWidth: 1 },
       emphasis: {

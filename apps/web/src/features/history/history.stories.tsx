@@ -159,6 +159,9 @@ export const ExerciseHistoryFullScreen = pageStory({
     await expect(
       await within(dialog).findByRole("img", { name: "Sets per week" }),
     ).toBeVisible();
+    await expect(
+      within(dialog).getByRole("combobox", { name: "Period" }),
+    ).toBeVisible();
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Close" }),
     );

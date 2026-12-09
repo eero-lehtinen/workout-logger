@@ -26,6 +26,8 @@ const clamp = (value: number, min: number, max: number) =>
 export function ChartFrame(props: {
   label: string;
   height: ChartHeight | undefined;
+  /** Minimum height when `height === "fill"`; taller content scrolls vertically. */
+  minHeight?: number | undefined;
   chartRef?: Ref<HTMLDivElement>;
   range?: string | undefined;
   onReset?: (() => void) | undefined;
@@ -37,19 +39,29 @@ export function ChartFrame(props: {
     typeof props.height === "number" ? props.height : DEFAULT_HEIGHT;
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const shownHeight = dragHeight ?? baseHeight;
-  const box = (
+  const canvas = (
     <div
-      className={clsx("relative", fill && "min-h-0 flex-1")}
-      style={fill ? undefined : { height: shownHeight }}
-    >
-      <div
-        ref={props.chartRef}
-        role="img"
-        aria-label={props.label}
-        className="size-full touch-pan-y"
-      />
-    </div>
+      ref={props.chartRef}
+      role="img"
+      aria-label={props.label}
+      className="size-full touch-pan-y"
+    />
   );
+  const box =
+    fill && props.minHeight !== undefined ? (
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="relative h-full" style={{ minHeight: props.minHeight }}>
+          {canvas}
+        </div>
+      </div>
+    ) : (
+      <div
+        className={clsx("relative", fill && "min-h-0 flex-1")}
+        style={fill ? undefined : { height: shownHeight }}
+      >
+        {canvas}
+      </div>
+    );
   const handle =
     !fill && props.resize ? (
       <ResizeHandle

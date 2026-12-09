@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DAY_MS, trailingMean } from "@workout-logger/core";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { echarts } from "./echarts.ts";
 import { type MultiSeries, MultiTimeChart } from "./index.tsx";
+import { currentWindow } from "./pinch.ts";
 import { bodyWeight, date, kg, sessions, waist } from "./story-data.ts";
 
 function tapChart(chartEl: HTMLElement, fx: number, fy: number) {
@@ -110,13 +112,16 @@ export const Stacked: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("img", { name: "Cut" })).toBeVisible();
+    const summary = await canvas.findByRole(
+      "list",
+      { name: "Series summary" },
+      { timeout: 5000 },
+    );
+    await expect(within(summary).getByText(/Body weight/)).toBeVisible();
     await expect(
-      await canvas.findByText(
-        /^Body weight [-−+][\d.,]+ kg per month, Waist [-−+][\d.,]+ cm per month, Bench press e1RM [-−+][\d.,]+ kg per month$/,
-        {},
-        { timeout: 5000 },
-      ),
+      within(summary).getByText(/[-−+][\d.,]+ cm per month/),
     ).toBeVisible();
+    await expect(within(summary).getByText(/Bench press e1RM/)).toBeVisible();
   },
 };
 
@@ -140,26 +145,41 @@ export const LaterStart: StoryObj = {
   },
 };
 
-/** One panel: each series fitted to its own min–max in view. */
+/** One panel: each series fitted to its own min–max in view; zooming survives re-renders. */
 export const Scaled: StoryObj = {
   render: () => <MultiTimeChart {...shared} mode="scaled" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByRole("img", { name: "Cut" })).toBeVisible();
-    const scales = await canvas.findByRole(
+    const chartEl = await canvas.findByRole("img", { name: "Cut" });
+    await expect(chartEl).toBeVisible();
+    const summary = await canvas.findByRole(
       "list",
-      { name: "Series scales" },
+      { name: "Series summary" },
       { timeout: 5000 },
     );
-    await expect(within(scales).getByText(/Body weight/)).toBeVisible();
-    await expect(within(scales).getByText(/Bench press e1RM/)).toBeVisible();
+    await expect(within(summary).getByText(/Body weight/)).toBeVisible();
+    await expect(within(summary).getByText(/Bench press e1RM/)).toBeVisible();
+    await expect(within(summary).getByText(/cm – .*cm/)).toBeVisible();
     await expect(
-      await canvas.findByText(
-        /^Body weight [-−+][\d.,]+ kg per month, Waist [-−+][\d.,]+ cm per month, Bench press e1RM [-−+][\d.,]+ kg per month$/,
-        {},
-        { timeout: 5000 },
-      ),
+      within(summary).getByText(/[-−+][\d.,]+ cm per month/),
     ).toBeVisible();
+
+    const instance = echarts.getInstanceByDom(chartEl);
+    if (!instance) throw new Error("missing ECharts instance");
+    instance.dispatchAction({ type: "dataZoom", start: 20, end: 60 });
+    const showAll = await canvas.findByRole("button", { name: "Show all" });
+    await expect(showAll).toBeVisible();
+    await expect(canvas.getByText("In the shown range")).toBeVisible();
+    // Wait a tick for the re-render's useChartOption effect, then confirm zoom held.
+    await waitFor(() => {
+      const w = currentWindow(instance);
+      expect(w?.start).toBeGreaterThan(15);
+      expect(w?.end).toBeLessThan(65);
+    });
+    await userEvent.click(showAll);
+    await waitFor(() =>
+      expect(canvas.queryByRole("button", { name: "Show all" })).toBeNull(),
+    );
   },
 };
 
@@ -168,13 +188,14 @@ export const Overlay: StoryObj = {
   render: () => <MultiTimeChart {...shared} mode="overlay" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const summary = await canvas.findByRole(
+      "list",
+      { name: "Series summary" },
+      { timeout: 5000 },
+    );
     await expect(
-      await canvas.findByText(
-        /^Body weight [-−+][\d.,]+ % per month, Waist .* % per month$/,
-        {},
-        { timeout: 5000 },
-      ),
-    ).toBeVisible();
+      within(summary).getAllByText(/[-−+][\d.,]+ % per month/),
+    ).toHaveLength(3);
     const chartEl = await canvas.findByRole("img", { name: "Cut" });
     await waitFor(() => expect(chartEl.querySelector("canvas")).not.toBeNull());
 

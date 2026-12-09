@@ -1,8 +1,9 @@
 import type { LineSeriesOption, ScatterSeriesOption } from "echarts/charts";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useMediaQuery } from "../../lib/use-media-query.ts";
 import { ChartFrame } from "./frame.tsx";
-import { useCompactTooltip } from "./layout.ts";
+import { SHOW_ZOOM_SLIDER, useCompactTooltip } from "./layout.ts";
 import {
   baseOption,
   grid,
@@ -34,14 +35,15 @@ export default function EChartsTimeChart(props: TimeChartProps) {
   const { t } = useTranslation();
   const theme = useChartTheme();
   const compact = useCompactTooltip();
+  const slider = useMediaQuery(SHOW_ZOOM_SLIDER);
   const [el, setEl] = useState<HTMLDivElement | null>(null);
-  const chart = useEChart(el);
+  const chart = useEChart(el, slider);
   const range = useVisibleRange(chart);
   const trends = props.series.flatMap((s) => {
     const trend = s.trend && linearTrend(s.points, range?.start, range?.end);
     return trend ? [{ series: s, trend }] : [];
   });
-  const option = timeChartOption(props, theme, trends, compact);
+  const option = timeChartOption(props, theme, trends, compact, slider);
   // Before the zoom reset, so the reset applies to the new data.
   useChartOption(chart, option);
   const zoom = useZoomReset(chart, dataKey(props.series));
@@ -114,15 +116,16 @@ function timeChartOption(
   theme: ChartTheme,
   trends: { series: TimeSeries; trend: Trend }[],
   compact: boolean,
+  slider: boolean,
 ) {
   const byId = new Map(props.series.map((s) => [s.id, s]));
   const several = props.series.length > 1;
   return {
     ...baseOption(theme),
-    grid: grid(true),
+    grid: grid(true, slider),
     xAxis: timeAxis(theme),
     yAxis: { ...valueAxis(theme, props.formatValue), scale: true },
-    dataZoom: zoomOptions(theme),
+    dataZoom: zoomOptions(theme, 0, slider),
     tooltip: {
       ...tooltip(theme, "line", compact),
       formatter: (raw: unknown) => {

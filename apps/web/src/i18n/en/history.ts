@@ -116,6 +116,12 @@ export const history = {
     seconds: "{{value}} s per month",
     distance: "{{value}} km per month",
   },
+  trendCompact: {
+    weight: "{{value}} {{unit}}/mo",
+    reps: "{{value}} reps/mo",
+    seconds: "{{value}} s/mo",
+    distance: "{{value}} km/mo",
+  },
   records: {
     tableLabel: "Records table",
     bestWeightForReps: "Best weight",

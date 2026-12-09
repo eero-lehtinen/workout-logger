@@ -131,6 +131,7 @@ export const body = {
     overlay: "% change",
     fullScreen: "Full screen",
     series: "Series",
+    seriesCount: "Series ({{count}})",
     add: "Add",
     addMetric: "Measurement",
     addExercise: "Exercise",
@@ -138,7 +139,6 @@ export const body = {
     pickExercise: "Add an exercise",
     noMetrics: "Every metric with measurements is already in the view.",
     full: "A view holds at most {{count}} series.",
-    seriesMenu: "{{name}}: options",
     remove: "Remove from view",
     exerciseMetric: "Value",
     /** An exercise series: "Bench press · Best e1RM". */
@@ -146,7 +146,9 @@ export const body = {
     noSeries: "Add a measurement or an exercise to chart it.",
     noData: "No values in this period.",
     percent: "{{value}} %",
-    percentTrend: "{{value}} % per month",
+    trendCompact: "{{value}} {{unit}}/mo",
+    trendCompactNoUnit: "{{value}}/mo",
+    percentTrendCompact: "{{value}} %/mo",
   },
   import: {
     title: "Import measurements",

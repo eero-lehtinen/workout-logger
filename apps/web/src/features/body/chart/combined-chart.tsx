@@ -21,13 +21,14 @@ import {
   useChartHeight,
   useStackedChartHeight,
 } from "../../../components/chart/index.tsx";
-import { SectionHeading } from "../../../components/headings.tsx";
 import { MoreMenu } from "../../../components/more-menu.tsx";
-import { Segmented } from "../../../components/segmented.tsx";
+import { ResponsiveSegmented } from "../../../components/segmented.tsx";
 import { Select } from "../../../components/select.tsx";
 import { FullScreen } from "../../../components/sheet.tsx";
 import { useCommand, useDbQuery } from "../../../db/react.tsx";
 import { usePreference } from "../../../lib/preference.ts";
+import type { Period, PeriodValue } from "../../history/period.ts";
+import { PeriodPicker } from "../../history/period-picker.tsx";
 import { formatDay, formatDayTime, useDisplayUnits } from "../values.ts";
 import {
   chartSeries,
@@ -36,7 +37,7 @@ import {
   seriesRefs,
   VIEW_PREFERENCE,
 } from "./series.ts";
-import { SeriesChips } from "./series-chips.tsx";
+import { FullScreenLegend, SeriesLegend } from "./series-legend.tsx";
 import { ReorderViewsSheet, ViewNameSheet } from "./view-sheets.tsx";
 
 const NEW_VIEW = "new";
@@ -51,6 +52,8 @@ export function CombinedChart(props: {
   metrics: readonly MetricItem[];
   /** The start of the period; null for all time. */
   from: number | null;
+  period: Period;
+  onPeriodChange: (value: PeriodValue) => void;
 }) {
   const { t } = useTranslation();
   const command = useCommand();
@@ -80,7 +83,7 @@ export function CombinedChart(props: {
     </>
   );
 
-  const singleHeight = useChartHeight("body", { narrow: 280, wide: 360 });
+  const singleHeight = useChartHeight("body", { narrow: 300, wide: 360 });
   const stackedFallback = useStackedChartHeight(
     "body-stacked",
     view?.series.length ?? 1,
@@ -103,21 +106,35 @@ export function CombinedChart(props: {
     );
   }
 
-  const modeSwitch = (
-    <Segmented
-      label={t("body.chart.mode")}
+  const modeOptions = [
+    { value: "stacked", label: t("body.chart.stacked") },
+    { value: "scaled", label: t("body.chart.scaled") },
+    { value: "overlay", label: t("body.chart.overlay") },
+  ] as const satisfies readonly { value: ChartMode; label: string }[];
+
+  const onModeChange = (mode: ChartMode) =>
+    command("updateChartView", { viewId: view.id, mode });
+
+  const viewSelect = (
+    <Select
+      // A new list gets a new Select: the old one answers a removed
+      // option by choosing the one that took its place.
+      key={views.map((v) => v.id).join()}
+      label={t("body.chart.view")}
       size="sm"
-      value={view.mode}
-      onChange={(mode: ChartMode) =>
-        command("updateChartView", { viewId: view.id, mode })
+      shrink
+      value={view.id}
+      onChange={(value) =>
+        value === NEW_VIEW ? setDialog("new") : setViewId(value)
       }
       options={[
-        { value: "stacked", label: t("body.chart.stacked") },
-        { value: "scaled", label: t("body.chart.scaled") },
-        { value: "overlay", label: t("body.chart.overlay") },
+        ...views.map((v) => ({ value: v.id, label: v.name })),
+        { value: NEW_VIEW, label: t("body.chart.newView") },
       ]}
+      className="max-w-[12rem]"
     />
   );
+
   const fallback =
     view.mode === "stacked" ? stackedFallback.height : singleHeight.height;
   const chart = (fill?: boolean) => (
@@ -131,6 +148,7 @@ export function CombinedChart(props: {
     >
       <ViewChart
         view={view}
+        metrics={props.metrics}
         from={props.from}
         fill={Boolean(fill)}
         singleHeight={singleHeight}
@@ -140,93 +158,103 @@ export function CombinedChart(props: {
 
   return (
     <section className="pb-8">
-      <SectionHeading>{t("body.chart.title")}</SectionHeading>
-      <div className="flex flex-col gap-3 px-4 lg:px-0">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-          <Select
-            // A new list gets a new Select: the old one answers a removed
-            // option by choosing the one that took its place.
-            key={views.map((v) => v.id).join()}
-            label={t("body.chart.view")}
-            value={view.id}
-            onChange={(value) =>
-              value === NEW_VIEW ? setDialog("new") : setViewId(value)
-            }
-            options={[
-              ...views.map((v) => ({ value: v.id, label: v.name })),
-              { value: NEW_VIEW, label: t("body.chart.newView") },
-            ]}
-            className="max-w-[12rem]"
+      <h2 className="sr-only">{t("body.chart.title")}</h2>
+      <div className="flex flex-col gap-2 px-4 lg:px-0">
+        <div className="@container flex items-center gap-1.5 sm:gap-2">
+          {viewSelect}
+          <ResponsiveSegmented
+            label={t("body.chart.mode")}
+            value={view.mode}
+            onChange={onModeChange}
+            options={modeOptions}
+            minWidth="34rem"
+            className="shrink-0 @[34rem]:order-2 @[34rem]:ml-auto"
           />
-          <MoreMenu
-            label={t("body.chart.viewMenu")}
-            items={[
-              {
-                label: t("body.chart.rename"),
-                icon: <Pencil size={18} />,
-                onClick: () => setDialog("rename"),
-              },
-              {
-                label: t("body.chart.duplicate"),
-                icon: <Copy size={18} />,
-                onClick: async () => {
-                  const id = await command("duplicateChartView", {
-                    viewId: view.id,
-                    name: t("body.chart.copyOf", { name: view.name }),
-                  });
-                  if (id) setViewId(id);
+          <div className="ml-auto flex shrink-0 items-center @[34rem]:order-1 @[34rem]:ml-0">
+            <MoreMenu
+              label={t("body.chart.viewMenu")}
+              items={[
+                {
+                  label: t("body.chart.rename"),
+                  icon: <Pencil size={18} />,
+                  onClick: () => setDialog("rename"),
                 },
-              },
-              ...(views.length > 1
-                ? [
-                    {
-                      label: t("body.chart.reorder"),
-                      icon: <ArrowUpDown size={18} />,
-                      onClick: () => setDialog("reorder"),
-                    },
-                  ]
-                : []),
-              {
-                label: t("body.chart.delete"),
-                icon: <Trash2 size={18} />,
-                danger: true,
-                onClick: async () => {
-                  const index = views.indexOf(view);
-                  const neighbour = views[index + 1] ?? views[index - 1];
-                  await command(
-                    "deleteChartView",
-                    { viewId: view.id },
-                    { undoLabel: t("body.chart.deleted", { name: view.name }) },
-                  );
-                  if (neighbour) setViewId(neighbour.id);
+                {
+                  label: t("body.chart.duplicate"),
+                  icon: <Copy size={18} />,
+                  onClick: async () => {
+                    const id = await command("duplicateChartView", {
+                      viewId: view.id,
+                      name: t("body.chart.copyOf", { name: view.name }),
+                    });
+                    if (id) setViewId(id);
+                  },
                 },
-              },
-            ]}
-          />
-          <div className="order-last w-full sm:order-none sm:ml-auto sm:w-auto">
-            {modeSwitch}
+                ...(views.length > 1
+                  ? [
+                      {
+                        label: t("body.chart.reorder"),
+                        icon: <ArrowUpDown size={18} />,
+                        onClick: () => setDialog("reorder"),
+                      },
+                    ]
+                  : []),
+                {
+                  label: t("body.chart.delete"),
+                  icon: <Trash2 size={18} />,
+                  danger: true,
+                  onClick: async () => {
+                    const index = views.indexOf(view);
+                    const neighbour = views[index + 1] ?? views[index - 1];
+                    await command(
+                      "deleteChartView",
+                      { viewId: view.id },
+                      {
+                        undoLabel: t("body.chart.deleted", { name: view.name }),
+                      },
+                    );
+                    if (neighbour) setViewId(neighbour.id);
+                  },
+                },
+              ]}
+            />
           </div>
           <IconButton
-            className="ml-auto sm:ml-0"
+            className="shrink-0 @[34rem]:order-3"
             label={t("body.chart.fullScreen")}
             onClick={() => setDialog("full")}
           >
             <Maximize2 size={19} />
           </IconButton>
         </div>
-        <SeriesChips view={view} metrics={props.metrics} />
         <div>{chart()}</div>
       </div>
       <FullScreen
         open={dialog === "full"}
         onOpenChange={close}
         title={view.name}
-      >
-        <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-3 pb-4 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <SeriesChips view={view} metrics={props.metrics} />
-            {modeSwitch}
+        header={
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+            {viewSelect}
+            <ResponsiveSegmented
+              label={t("body.chart.mode")}
+              value={view.mode}
+              onChange={onModeChange}
+              options={modeOptions}
+              minWidth="34rem"
+              shrink
+              className="@[34rem]:ml-auto @[34rem]:shrink-0"
+            />
+            <PeriodPicker
+              period={props.period}
+              onChange={props.onPeriodChange}
+              row="fullScreen"
+              className="shrink-0"
+            />
           </div>
+        }
+      >
+        <div className="flex min-h-0 flex-1 flex-col px-4 pt-2 pb-3 lg:px-8">
           {chart(true)}
         </div>
       </FullScreen>
@@ -237,6 +265,7 @@ export function CombinedChart(props: {
 
 function ViewChart(props: {
   view: ChartViewItem;
+  metrics: readonly MetricItem[];
   from: number | null;
   fill: boolean;
   singleHeight: { height: number; resize: ChartResize };
@@ -250,11 +279,20 @@ function ViewChart(props: {
   const stacked = useStackedChartHeight("body-stacked", activeCount);
   if (activeCount === 0) {
     return (
-      <p className="py-8 text-center text-[0.9375rem] text-ink-muted">
-        {view.series.length === 0
-          ? t("body.chart.noSeries")
-          : t("body.chart.noData")}
-      </p>
+      <>
+        <p
+          className={
+            props.fill
+              ? "flex min-h-0 flex-1 items-center justify-center text-center text-[0.9375rem] text-ink-muted"
+              : "py-8 text-center text-[0.9375rem] text-ink-muted"
+          }
+        >
+          {view.series.length === 0
+            ? t("body.chart.noSeries")
+            : t("body.chart.noData")}
+        </p>
+        <SeriesLegend view={view} metrics={props.metrics} />
+      </>
     );
   }
   const sized = view.mode === "stacked" ? stacked : props.singleHeight;
@@ -270,6 +308,23 @@ function ViewChart(props: {
       formatPercentTrend={formatPercentTrend}
       height={height}
       {...(!props.fill && { resize: sized.resize })}
+      renderFooter={({ stats, zoomed }) =>
+        props.fill ? (
+          <FullScreenLegend
+            view={view}
+            metrics={props.metrics}
+            stats={stats}
+            zoomed={zoomed}
+          />
+        ) : (
+          <SeriesLegend
+            view={view}
+            metrics={props.metrics}
+            stats={stats}
+            zoomed={zoomed}
+          />
+        )
+      }
     />
   );
 }

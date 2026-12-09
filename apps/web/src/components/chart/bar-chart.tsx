@@ -1,7 +1,8 @@
 import type { BarSeriesOption } from "echarts/charts";
 import { useState } from "react";
+import { useMediaQuery } from "../../lib/use-media-query.ts";
 import { ChartFrame } from "./frame.tsx";
-import { useCompactTooltip } from "./layout.ts";
+import { SHOW_ZOOM_SLIDER, useCompactTooltip } from "./layout.ts";
 import {
   alpha,
   axisText,
@@ -33,10 +34,11 @@ interface AxisParam {
 export default function EChartsBarChart(props: BarChartProps) {
   const theme = useChartTheme();
   const compact = useCompactTooltip();
+  const slider = useMediaQuery(SHOW_ZOOM_SLIDER);
   const [el, setEl] = useState<HTMLDivElement | null>(null);
-  const chart = useEChart(el);
+  const chart = useEChart(el, slider);
   const range = useVisibleRange(chart);
-  const option = barChartOption(props, theme, compact);
+  const option = barChartOption(props, theme, compact, slider);
   // Before the zoom reset, so the reset applies to the new bars.
   useChartOption(chart, option);
   // Other bars, e.g. another period, go back to the full range.
@@ -62,6 +64,7 @@ function barChartOption(
   props: BarChartProps,
   theme: ChartTheme,
   compact: boolean,
+  slider: boolean,
 ) {
   const time = props.xKind === "time";
   const color = theme.colors[props.color ?? seriesColor(0)];
@@ -95,7 +98,7 @@ function barChartOption(
     ...baseOption(theme),
     // `x` of a time bar is a UTC midnight: local time could shift it a day.
     useUTC: true,
-    grid: grid(time),
+    grid: grid(time, slider),
     xAxis: time
       ? {
           ...timeAxis(theme),
@@ -114,7 +117,7 @@ function barChartOption(
       ...valueAxis(theme, props.formatTick ?? props.formatValue),
       minInterval: 1,
     },
-    ...(time && { dataZoom: zoomOptions(theme) }),
+    ...(time && { dataZoom: zoomOptions(theme, 0, slider) }),
     tooltip: {
       ...tooltip(theme, time ? "line" : "shadow", compact),
       formatter: (raw: unknown) => {

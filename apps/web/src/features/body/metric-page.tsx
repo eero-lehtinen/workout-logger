@@ -29,12 +29,11 @@ import { DAYS_PER_MONTH } from "../../components/chart/trend.ts";
 import { SectionHeading } from "../../components/headings.tsx";
 import { listClass, rowClass } from "../../components/list.ts";
 import { Empty, PageHeader, Screen } from "../../components/page.tsx";
-import { Segmented } from "../../components/segmented.tsx";
 import { Select } from "../../components/select.tsx";
 import { useDbQuery } from "../../db/react.tsx";
 import { i18n } from "../../i18n/index.ts";
 import { usePreference } from "../../lib/preference.ts";
-import { periodOptions } from "../history/period.ts";
+import { PeriodPicker } from "../history/period-picker.tsx";
 import { usePeriodFrom } from "./body-page.tsx";
 import { EditMetricSheet } from "./edit-metric-sheet.tsx";
 import { LogSheet } from "./log-sheet.tsx";
@@ -133,13 +132,9 @@ function Metric(props: { detail: MetricDetail }) {
           }
         >
           {measurements.length > 0 && (
-            <Segmented
-              label={t("history.periods.label")}
-              size="sm"
-              value={period.value}
-              onChange={setPeriod}
-              options={periodOptions(period.since)}
-            />
+            <div className="@container">
+              <PeriodPicker period={period} onChange={setPeriod} row="alone" />
+            </div>
           )}
         </PageHeader>
       }

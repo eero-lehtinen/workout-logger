@@ -31,7 +31,6 @@ import { seriesColor } from "../../components/chart/theme.ts";
 import { SectionHeading } from "../../components/headings.tsx";
 import { listClass, rowClass } from "../../components/list.ts";
 import { Empty, PageHeader, Screen } from "../../components/page.tsx";
-import { Segmented } from "../../components/segmented.tsx";
 import { Select } from "../../components/select.tsx";
 import { FullScreen } from "../../components/sheet.tsx";
 import { useDbQuery } from "../../db/react.tsx";
@@ -57,12 +56,14 @@ import {
   type ValueMetric,
 } from "./metrics.ts";
 import {
+  type Period,
+  type PeriodValue,
   periodNoSets,
-  periodOptions,
   periodSessions,
   periodStart,
   usePeriod,
 } from "./period.ts";
+import { PeriodPicker } from "./period-picker.tsx";
 import { RecordsSection } from "./records.tsx";
 
 const route = getRouteApi("/exercises/$exerciseId_/history");
@@ -158,13 +159,9 @@ function InPeriod(props: {
           }
         >
           {logged && (
-            <Segmented
-              label={t("history.periods.label")}
-              size="sm"
-              value={period.value}
-              onChange={setPeriod}
-              options={periodOptions(period.since)}
-            />
+            <div className="@container">
+              <PeriodPicker period={period} onChange={setPeriod} row="alone" />
+            </div>
           )}
         </PageHeader>
       }
@@ -185,6 +182,8 @@ function InPeriod(props: {
               history={view}
               from={chartFrom ?? null}
               unit={unit}
+              period={period}
+              onPeriodChange={setPeriod}
             />
             <RecordsSection history={view} unit={unit} period={period} />
           </div>
@@ -200,6 +199,8 @@ function ProgressChart(props: {
   /** The period's first date; null for all time. */
   from: IsoDate | null;
   unit: WeightUnit;
+  period: Period;
+  onPeriodChange: (value: PeriodValue) => void;
 }) {
   const { history, unit } = props;
   const { exercise, performances } = history;
@@ -292,7 +293,15 @@ function ProgressChart(props: {
         title={exercise.name}
       >
         <div className="flex min-h-0 flex-1 flex-col px-4 pt-3 pb-4 lg:px-8">
-          <div className={controlsClass}>{controls}</div>
+          <div className={`@container ${controlsClass}`}>
+            {controls}
+            <PeriodPicker
+              period={props.period}
+              onChange={props.onPeriodChange}
+              row="toolbar"
+              className="ml-auto"
+            />
+          </div>
           {chart("fill")}
         </div>
       </FullScreen>

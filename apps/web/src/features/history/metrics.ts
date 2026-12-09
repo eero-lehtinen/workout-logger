@@ -62,11 +62,12 @@ export function formatMetric(
   return formatMeasure(METRIC_MEASURES[metric], value, unit);
 }
 
-/** A trend's rate, e.g. `+0.8 kg per month`, from its change per day. */
+/** A trend's rate, e.g. `+0.8 kg per month` (or `+0.8 kg/mo` when `compact`). */
 export function formatTrendRate(
   metric: ValueMetric,
   perDay: number,
   unit: WeightUnit,
+  compact = false,
 ) {
   const perMonth = perDay * DAYS_PER_MONTH;
   const rate = numberFormat({
@@ -74,18 +75,19 @@ export function formatTrendRate(
     minimumFractionDigits: 1,
     signDisplay: "exceptZero",
   });
+  const group = compact ? "history.trendCompact" : "history.trend";
   switch (METRIC_MEASURES[metric]) {
     case "kg":
-      return i18n.t("history.trend.weight", {
+      return i18n.t(`${group}.weight`, {
         value: rate.format(displayDerived(perMonth, unit)),
         unit,
       });
     case "reps":
-      return i18n.t("history.trend.reps", { value: rate.format(perMonth) });
+      return i18n.t(`${group}.reps`, { value: rate.format(perMonth) });
     case "s":
-      return i18n.t("history.trend.seconds", { value: rate.format(perMonth) });
+      return i18n.t(`${group}.seconds`, { value: rate.format(perMonth) });
     case "m":
-      return i18n.t("history.trend.distance", {
+      return i18n.t(`${group}.distance`, {
         value: rate.format(perMonth / 1000),
       });
   }

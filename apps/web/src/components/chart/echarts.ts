@@ -4,6 +4,7 @@ import {
   DataZoomSliderComponent,
   GridComponent,
   MarkLineComponent,
+  TitleComponent,
   TooltipComponent,
 } from "echarts/components";
 import { use } from "echarts/core";
@@ -14,6 +15,7 @@ use([
   ScatterChart,
   BarChart,
   GridComponent,
+  TitleComponent,
   TooltipComponent,
   DataZoomInsideComponent,
   DataZoomSliderComponent,

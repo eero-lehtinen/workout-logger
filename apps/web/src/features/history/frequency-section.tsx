@@ -10,17 +10,12 @@ import {
 import { useTranslation } from "react-i18next";
 import { BarChart, useChartHeight } from "../../components/chart/index.tsx";
 import { FieldLabel, SectionHeading } from "../../components/headings.tsx";
-import { Segmented } from "../../components/segmented.tsx";
 import { dateFormat, dateFromIso, numberFormat } from "../../lib/format.ts";
 import { dayDotClass } from "./day-colors.ts";
 import { ONE_DECIMAL, SHORT_DATE } from "./format-options.ts";
 import { MuscleSets } from "./muscle-sets.tsx";
-import {
-  type Period,
-  periodOptions,
-  periodStart,
-  usePeriod,
-} from "./period.ts";
+import { type Period, periodStart, usePeriod } from "./period.ts";
+import { PeriodPicker } from "./period-picker.tsx";
 
 /** The period, cut to start at the first session so averages aren't diluted. */
 function rangeOf(period: Period, today: IsoDate, first: IsoDate): DateRange {
@@ -64,17 +59,11 @@ export function FrequencySection(props: {
 
   return (
     <section aria-labelledby="frequency" className="px-4 lg:px-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+      <div className="@container flex items-center justify-between gap-2 pb-3">
         <SectionHeading id="frequency" inset={false} className="pb-0">
           {t("history.frequency.title")}
         </SectionHeading>
-        <Segmented
-          label={t("history.periods.label")}
-          size="sm"
-          value={period.value}
-          onChange={setPeriod}
-          options={periodOptions(period.since)}
-        />
+        <PeriodPicker period={period} onChange={setPeriod} row="heading" />
       </div>
 
       <dl className="grid grid-cols-2 gap-2">

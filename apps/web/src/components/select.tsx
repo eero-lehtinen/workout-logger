@@ -18,6 +18,8 @@ export function Select<T extends string>(props: {
   icon?: ReactNode;
   /** `lg` matches a search field's height. */
   size?: "sm" | "md" | "lg";
+  /** Lets the trigger shrink and truncate inside a tight toolbar row. */
+  shrink?: boolean;
   className?: string | undefined;
 }) {
   const sm = props.size === "sm";
@@ -34,19 +36,20 @@ export function Select<T extends string>(props: {
         aria-label={props.label}
         title={props.label}
         className={clsx(
-          "inline-flex min-w-0 shrink-0 items-center gap-1.5 rounded-xl bg-raised pr-2 font-medium text-ink ring-1 ring-rule outline-none select-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ink data-popup-open:bg-surface",
+          "inline-flex min-w-0 items-center gap-1.5 rounded-xl bg-raised pr-2 font-medium text-ink ring-1 ring-rule outline-none select-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ink data-popup-open:bg-surface",
+          props.shrink ? "shrink" : "shrink-0",
           { sm: "h-9 text-sm", md: "h-10", lg: "h-11" }[props.size ?? "md"],
           props.icon ? "pl-2.5" : "pl-3",
           props.className,
         )}
       >
         {props.icon && (
-          <span aria-hidden className="flex text-ink-muted">
+          <span aria-hidden className="flex shrink-0 text-ink-muted">
             {props.icon}
           </span>
         )}
         <BaseSelect.Value className="truncate" />
-        <BaseSelect.Icon className="flex text-ink-muted">
+        <BaseSelect.Icon className="flex shrink-0 text-ink-muted">
           <ChevronDown size={sm ? 15 : 17} />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>

@@ -119,6 +119,12 @@ export const history = {
     seconds: "{{value}} s kuukaudessa",
     distance: "{{value}} km kuukaudessa",
   },
+  trendCompact: {
+    weight: "{{value}} {{unit}}/kk",
+    reps: "{{value}} toistoa/kk",
+    seconds: "{{value}} s/kk",
+    distance: "{{value}} km/kk",
+  },
   records: {
     tableLabel: "Ennätystaulukko",
     bestWeightForReps: "Paras paino",

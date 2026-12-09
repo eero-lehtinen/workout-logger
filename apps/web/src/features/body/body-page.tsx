@@ -13,11 +13,11 @@ import { SectionHeading } from "../../components/headings.tsx";
 import { listClass, rowClass } from "../../components/list.ts";
 import { MoreMenu } from "../../components/more-menu.tsx";
 import { PageHeader, Screen } from "../../components/page.tsx";
-import { Segmented } from "../../components/segmented.tsx";
 import { useDbQuery } from "../../db/react.tsx";
 import { deviceTimeZone, todayIso } from "../../lib/format.ts";
 import { useHealthSupported } from "../../lib/health-connect.ts";
-import { periodOptions, periodStart, usePeriod } from "../history/period.ts";
+import { periodStart, usePeriod } from "../history/period.ts";
+import { PeriodPicker } from "../history/period-picker.tsx";
 import { HealthConnectSheet } from "../settings/health-connect.tsx";
 import { CombinedChart } from "./chart/combined-chart.tsx";
 import { LogSheet } from "./log-sheet.tsx";
@@ -91,23 +91,22 @@ export function BodyPage() {
             </>
           }
         >
-          <HistoryViewSwitch view="body" />
+          <div className="@container flex items-center justify-between gap-2">
+            <HistoryViewSwitch view="body" />
+            {(listed.length > 0 || views.length > 0) && (
+              <PeriodPicker period={period} onChange={setPeriod} row="switch" />
+            )}
+          </div>
         </PageHeader>
       }
     >
       {(listed.length > 0 || views.length > 0) && (
-        <>
-          <div className="px-4 pb-5 lg:px-0">
-            <Segmented
-              label={t("history.periods.label")}
-              size="sm"
-              value={period.value}
-              onChange={setPeriod}
-              options={periodOptions(period.since)}
-            />
-          </div>
-          <CombinedChart metrics={metrics} from={from} />
-        </>
+        <CombinedChart
+          metrics={metrics}
+          from={from}
+          period={period}
+          onPeriodChange={setPeriod}
+        />
       )}
       {listed.length === 0 ? (
         <EmptyBody onLog={() => setSheet("log")} />

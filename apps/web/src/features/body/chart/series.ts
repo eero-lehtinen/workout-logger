@@ -95,7 +95,7 @@ export function formatPercent(value: number): string {
 }
 
 export function formatPercentTrend(perDay: number): string {
-  return i18n.t("body.chart.percentTrend", {
+  return i18n.t("body.chart.percentTrendCompact", {
     value: numberFormat(PERCENT).format(perDay * DAYS_PER_MONTH),
   });
 }
@@ -129,14 +129,14 @@ export function chartSeries(
               const value = formatChange(perDay * DAYS_PER_MONTH, s, units);
               const unit = metricDisplayUnit(s.unit, units);
               return unit
-                ? i18n.t("body.metric.trend", { value, unit })
-                : i18n.t("body.metric.trendNoUnit", { value });
+                ? i18n.t("body.chart.trendCompact", { value, unit })
+                : i18n.t("body.chart.trendCompactNoUnit", { value });
             },
           }
         : {
             formatValue: (v: number) => formatMetric(s.metric, v, units.weight),
             formatTrend: (perDay: number) =>
-              formatTrendRate(s.metric, perDay, units.weight),
+              formatTrendRate(s.metric, perDay, units.weight, true),
           }),
     };
   });

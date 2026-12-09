@@ -6,6 +6,7 @@ import {
   withMeasurementsAndHistory,
 } from "../../../stories/fixtures.ts";
 import { pageStory } from "../../../stories/page.tsx";
+import { choose } from "../../../stories/select.ts";
 
 export default {
   title: "Screens/Body chart",
@@ -31,22 +32,24 @@ export const Stacked = pageStory({
     await expect(
       await canvas.findByRole("img", { name: "Cut: chart" }),
     ).toBeVisible();
-    const chips = within(canvas.getByRole("list", { name: "Series" }));
+    // On a phone, mode and period collapse to compact dropdowns.
     await expect(
-      chips.getByRole("button", { name: "Body weight: options" }),
-    ).toBeVisible();
+      canvas.getByRole("combobox", { name: "Chart mode" }),
+    ).toHaveTextContent("Stacked");
     await expect(
-      chips.getByRole("button", {
-        name: "Barbell Bench Press · Best e1RM: options",
-      }),
+      canvas.getByRole("combobox", { name: "Period" }),
     ).toBeVisible();
-    await expect(
-      await canvas.findByText(
-        /^Body weight [-−][\d.,]+ kg per month, Waist [-−][\d.,]+ cm per month, Barbell Bench Press · Best e1RM \+[\d.,]+ kg per month$/,
-        {},
-        TREND,
-      ),
-    ).toBeVisible();
+    const legend = within(
+      await canvas.findByRole("list", { name: "Series" }, TREND),
+    );
+    const weight = legend.getByRole("button", { name: /^Body weight\b/ });
+    await expect(weight).toBeVisible();
+    await expect(weight).toHaveTextContent(/[-−][\d.,]+ kg\/mo/);
+    const bench = legend.getByRole("button", {
+      name: /^Barbell Bench Press · Best e1RM\b/,
+    });
+    await expect(bench).toBeVisible();
+    await expect(bench).toHaveTextContent(/\+[\d.,]+ kg\/mo/);
   },
 });
 
@@ -54,6 +57,17 @@ export const StackedPc = pageStory({
   fixture: withChartViews,
   url: () => "/history/body",
   viewport: "pc",
+  play: async ({ canvasElement }) => {
+    const { canvas } = page(canvasElement);
+    await canvas.findByRole("img", { name: "Cut: chart" });
+    // On wide screens, period and mode stay segmented buttons.
+    await expect(
+      canvas.getByRole("button", { name: "Stacked", pressed: true }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "All", pressed: true }),
+    ).toBeVisible();
+  },
 });
 
 export const StackedDark = pageStory({
@@ -78,11 +92,9 @@ export const StackedFinnish = pageStory({
       await canvas.findByRole("img", { name: "Cut: kaavio" }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole("button", { name: "Oma asteikko" }),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Muutos %" }),
-    ).toBeVisible();
+      canvas.getByRole("combobox", { name: "Kaavion tila" }),
+    ).toHaveTextContent("Allekkain");
+    await expect(canvas.getByRole("combobox", { name: "Jakso" })).toBeVisible();
   },
 });
 
@@ -97,8 +109,8 @@ export const StackedNarrowFinnish = pageStory({
       await canvas.findByRole("img", { name: "Cut: kaavio" }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole("button", { name: "Oma asteikko" }),
-    ).toBeVisible();
+      canvas.getByRole("combobox", { name: "Kaavion tila" }),
+    ).toHaveTextContent("Allekkain");
     const scroller = canvasElement.querySelector<HTMLElement>(
       "[data-scroll-restoration-id]",
     );
@@ -108,33 +120,27 @@ export const StackedNarrowFinnish = pageStory({
   },
 });
 
-/** Each series spans its own min–max in view; real ranges are listed below. */
+/** Each series spans its own min–max in view; ranges and rates live in the legend. */
 export const Scaled = pageStory({
   fixture: withChartViews,
   url: () => "/history/body",
   play: async ({ canvasElement }) => {
     const { canvas } = page(canvasElement);
     await canvas.findByRole("img", { name: "Cut: chart" });
-    await userEvent.click(canvas.getByRole("button", { name: "Own scale" }));
-    const scales = await canvas.findByRole(
-      "list",
-      { name: "Series scales" },
-      TREND,
+    await choose(canvasElement, "Chart mode", "Own scale");
+    const legend = within(
+      await canvas.findByRole("list", { name: "Series" }, TREND),
     );
-    await expect(within(scales).getByText(/Body weight/)).toBeVisible();
+    const weight = legend.getByRole("button", { name: /^Body weight\b/ });
+    await waitFor(() => expect(weight).toHaveTextContent(/kg – .*kg/));
+    await expect(weight).toHaveTextContent(/[-−][\d.,]+ kg\/mo/);
+    const bench = legend.getByRole("button", {
+      name: /^Barbell Bench Press · Best e1RM\b/,
+    });
+    await expect(bench).toHaveTextContent(/\+[\d.,]+ kg\/mo/);
     await expect(
-      within(scales).getByText(/Barbell Bench Press · Best e1RM/),
-    ).toBeVisible();
-    await expect(
-      await canvas.findByText(
-        /^Body weight [-−][\d.,]+ kg per month, Waist [-−][\d.,]+ cm per month, Barbell Bench Press · Best e1RM \+[\d.,]+ kg per month$/,
-        {},
-        TREND,
-      ),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Own scale", pressed: true }),
-    ).toBeVisible();
+      canvas.getByRole("combobox", { name: "Chart mode" }),
+    ).toHaveTextContent("Own scale");
   },
 });
 
@@ -146,7 +152,16 @@ export const ScaledPc = pageStory({
     const { canvas } = page(canvasElement);
     await canvas.findByRole("img", { name: "Cut: chart" });
     await userEvent.click(canvas.getByRole("button", { name: "Own scale" }));
-    await canvas.findByRole("list", { name: "Series scales" }, TREND);
+    const legend = within(
+      await canvas.findByRole("list", { name: "Series" }, TREND),
+    );
+    await waitFor(
+      () =>
+        expect(
+          legend.getByRole("button", { name: /^Body weight\b/ }),
+        ).toHaveTextContent(/kg – .*kg/),
+      TREND,
+    );
   },
 });
 
@@ -211,17 +226,20 @@ export const Overlay = pageStory({
   play: async ({ canvasElement }) => {
     const { canvas } = page(canvasElement);
     await canvas.findByRole("img", { name: "Cut: chart" });
-    await userEvent.click(canvas.getByRole("button", { name: "% change" }));
+    await choose(canvasElement, "Chart mode", "% change");
+    const legend = within(
+      await canvas.findByRole("list", { name: "Series" }, TREND),
+    );
+    await waitFor(
+      () =>
+        expect(
+          legend.getByRole("button", { name: /^Body weight\b/ }),
+        ).toHaveTextContent(/[-−][\d.,]+ %\/mo/),
+      TREND,
+    );
     await expect(
-      await canvas.findByText(
-        /^Body weight [-−][\d.,]+ % per month, Waist [-−][\d.,]+ % per month, Barbell Bench Press · Best e1RM \+[\d.,]+ % per month$/,
-        {},
-        TREND,
-      ),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "% change", pressed: true }),
-    ).toBeVisible();
+      canvas.getByRole("combobox", { name: "Chart mode" }),
+    ).toHaveTextContent("% change");
   },
 });
 
@@ -233,7 +251,16 @@ export const OverlayPc = pageStory({
     const { canvas } = page(canvasElement);
     await canvas.findByRole("img", { name: "Cut: chart" });
     await userEvent.click(canvas.getByRole("button", { name: "% change" }));
-    await canvas.findByText(/% per month/, {}, TREND);
+    const legend = within(
+      await canvas.findByRole("list", { name: "Series" }, TREND),
+    );
+    await waitFor(
+      () =>
+        expect(
+          legend.getByRole("button", { name: /^Body weight\b/ }),
+        ).toHaveTextContent(/%\/mo/),
+      TREND,
+    );
   },
 });
 
@@ -290,12 +317,12 @@ export const NewView = pageStory({
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await expect(
       await canvas.findByRole("button", {
-        name: "Barbell Bench Press · Best e1RM: options",
+        name: /^Barbell Bench Press · Best e1RM\b/,
       }),
     ).toBeVisible();
     // Body weight starts with a week's average, a lift with none.
     await userEvent.click(
-      canvas.getByRole("button", { name: "Body weight: options" }),
+      canvas.getByRole("button", { name: /^Body weight\b/ }),
     );
     await body.findByRole("menuitemradio", {
       name: "7-day average",
@@ -314,14 +341,14 @@ export const EditSeries = pageStory({
     const { canvas, body } = page(canvasElement);
     await canvas.findByRole("img", { name: "Cut: chart" });
     await userEvent.click(
-      canvas.getByRole("button", { name: "Waist: options" }),
+      await canvas.findByRole("button", { name: /^Waist\b/ }, TREND),
     );
     await userEvent.click(
       await body.findByRole("menuitemradio", { name: "30-day average" }),
     );
     await waitFor(() => expect(body.queryByRole("menu")).toBeNull());
     await userEvent.click(
-      canvas.getByRole("button", { name: "Waist: options" }),
+      await canvas.findByRole("button", { name: /^Waist\b/ }, TREND),
     );
     await body.findByRole("menuitemradio", {
       name: "30-day average",
@@ -332,14 +359,14 @@ export const EditSeries = pageStory({
 
     await userEvent.click(
       canvas.getByRole("button", {
-        name: "Barbell Bench Press · Best e1RM: options",
+        name: /^Barbell Bench Press · Best e1RM\b/,
       }),
     );
     await userEvent.click(
       await body.findByRole("menuitemradio", { name: "Heaviest weight" }),
     );
     const lift = await canvas.findByRole("button", {
-      name: "Barbell Bench Press · Heaviest weight: options",
+      name: /^Barbell Bench Press · Heaviest weight\b/,
     });
     await waitFor(() => expect(body.queryByRole("menu")).toBeNull());
     await userEvent.click(lift);
@@ -350,7 +377,6 @@ export const EditSeries = pageStory({
       expect(
         within(canvas.getByRole("list", { name: "Series" })).getAllByRole(
           "button",
-          { name: /: options$/ },
         ),
       ).toHaveLength(2),
     );
@@ -381,7 +407,7 @@ export const Views = pageStory({
       await canvas.findByRole("img", { name: "Arms: chart" }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole("button", { name: "Upper arm R: options" }),
+      await canvas.findByRole("button", { name: /^Upper arm R\b/ }, TREND),
     ).toBeVisible();
 
     await menu("Rename");
@@ -423,7 +449,7 @@ export const Views = pageStory({
   },
 });
 
-/** The chart takes the window; its chips and mode still work there. */
+/** The chart takes the window; view, mode, period, and the expandable legend work there. */
 export const FullScreen = pageStory({
   fixture: withChartViews,
   url: () => "/history/body",
@@ -431,11 +457,25 @@ export const FullScreen = pageStory({
     const { canvas, body } = page(canvasElement);
     await canvas.findByRole("img", { name: "Cut: chart" });
     await userEvent.click(canvas.getByRole("button", { name: "Full screen" }));
-    const full = within(await body.findByRole("dialog", { name: "Cut" }));
+    const dialog = await body.findByRole("dialog", { name: "Cut" });
+    const full = within(dialog);
     const chart = await full.findByRole("img", { name: "Cut: chart" });
     await waitFor(() => expect(chart).toBeVisible());
-    await userEvent.click(full.getByRole("button", { name: "% change" }));
-    await full.findByText(/% per month/, {}, TREND);
+    await choose(dialog, "Chart mode", "% change");
+    await expect(full.getByRole("combobox", { name: "Period" })).toBeVisible();
+    const toggle = await full.findByRole(
+      "button",
+      { name: /Series \(3\)/ },
+      TREND,
+    );
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      within(full.getByRole("list", { name: "Series" })).getByRole("button", {
+        name: /^Body weight\b/,
+      }),
+    ).toHaveTextContent(/%\/mo/);
   },
 });
 
@@ -447,6 +487,31 @@ export const FullScreenPc = pageStory({
     const { canvas, body } = page(canvasElement);
     await canvas.findByRole("img", { name: "Cut: chart" });
     await userEvent.click(canvas.getByRole("button", { name: "Full screen" }));
-    await body.findByRole("dialog", { name: "Cut" });
+    const full = within(await body.findByRole("dialog", { name: "Cut" }));
+    await waitFor(() =>
+      expect(
+        full.getByRole("button", { name: "Stacked", pressed: true }),
+      ).toBeVisible(),
+    );
+    await expect(
+      full.getByRole("button", { name: "All", pressed: true }),
+    ).toBeVisible();
+  },
+});
+
+export const FullScreenNarrowFinnish = pageStory({
+  fixture: withChartViews,
+  url: () => "/history/body",
+  viewport: "phoneNarrow",
+  language: "fi",
+  play: async ({ canvasElement }) => {
+    const { canvas, body } = page(canvasElement);
+    await canvas.findByRole("img", { name: "Cut: kaavio" });
+    await userEvent.click(canvas.getByRole("button", { name: "Koko näyttö" }));
+    const dialog = await body.findByRole("dialog", { name: "Cut" });
+    const full = within(dialog);
+    const chart = await full.findByRole("img", { name: "Cut: kaavio" });
+    await waitFor(() => expect(chart).toBeVisible());
+    expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
   },
 });

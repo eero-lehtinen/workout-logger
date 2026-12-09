@@ -41,6 +41,8 @@ export function FullScreen(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  /** Optional controls placed in the top bar instead of a plain title. */
+  header?: ReactNode;
   children: ReactNode;
 }) {
   useCloseOnBack(props.open, () => props.onOpenChange(false));
@@ -48,11 +50,31 @@ export function FullScreen(props: {
     <Dialog.Root open={props.open} onOpenChange={props.onOpenChange}>
       <Dialog.Portal>
         <Dialog.Popup className="fixed inset-0 z-40 flex flex-col bg-chalk pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink outline-none transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
-          <TitleBar title={props.title} />
+          {props.header ? (
+            <HeaderBar title={props.title}>{props.header}</HeaderBar>
+          ) : (
+            <TitleBar title={props.title} />
+          )}
           <div className="flex min-h-0 flex-1 flex-col">{props.children}</div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+function HeaderBar(props: { title: string; children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <div className="@container flex items-center gap-1.5 border-b border-rule py-2 pr-2 pl-3 sm:gap-2 sm:pl-4 lg:pr-6 lg:pl-8">
+      <Dialog.Title className="sr-only">{props.title}</Dialog.Title>
+      {props.children}
+      <Dialog.Close
+        aria-label={t("common.close")}
+        className="flex size-10 shrink-0 items-center justify-center rounded-xl hover:bg-surface"
+      >
+        <X size={20} />
+      </Dialog.Close>
+    </div>
   );
 }
 
