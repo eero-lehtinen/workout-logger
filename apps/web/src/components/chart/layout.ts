@@ -14,8 +14,8 @@ export const PANEL_HEIGHT = 120;
 export const PANEL_HEIGHT_WIDE = 148;
 export const MIN_PANEL_HEIGHT = 72;
 export const MAX_PANEL_HEIGHT = 360;
-/** Room for the labels at the edges of two panels' value axes. */
-export const PANEL_GAP = 26;
+/** Small gap between stacked panels so boundary dots never touch. */
+export const PANEL_GAP = 8;
 export const PLOT_TOP = 10;
 /** The time axis labels under the last panel. */
 export const AXIS_LABELS = 22;

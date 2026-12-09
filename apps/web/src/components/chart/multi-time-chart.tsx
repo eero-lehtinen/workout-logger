@@ -7,6 +7,7 @@ import {
 import type { LineSeriesOption, ScatterSeriesOption } from "echarts/charts";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { stackedAxis } from "./axis.ts";
 import { ChartFrame, DEFAULT_HEIGHT } from "./frame.tsx";
 import {
   AXIS_LABELS,
@@ -42,7 +43,7 @@ import {
  * crosshair; a grid that fits its own labels would start wherever its
  * widest label ends.
  */
-const PANEL_LEFT = 58;
+const PANEL_LEFT = 62;
 
 const RAW_SUFFIX = ":raw";
 
@@ -87,7 +88,7 @@ export default function EChartsMultiTimeChart(props: MultiTimeChartProps) {
           low: t("ui.chart.scaleLow"),
           high: t("ui.chart.scaleHigh"),
         })
-      : stackedOption(props, shown, theme, boxHeight);
+      : stackedOption(props, shown, theme, boxHeight, range);
   // Before the zoom reset, so the reset applies to the new data.
   useChartOption(chart, option, true);
   const zoom = useZoomReset(chart, `${props.mode},${dataKey(series)}`);
@@ -331,6 +332,7 @@ function stackedOption(
   shown: readonly MultiSeries[],
   theme: ChartTheme,
   boxHeight: number,
+  range: Span | null,
 ) {
   const count = shown.length;
   const reserved = AXIS_LABELS + zoomSpace();
@@ -349,7 +351,7 @@ function stackedOption(
   const span = seriesSpan(shown);
   return {
     ...baseOption(theme),
-    axisPointer: { link: [{ xAxisIndex: "all" }] },
+    axisPointer: { link: [{ xAxisIndex: indexes }] },
     grid: shown.map((_, i) => ({
       left: PANEL_LEFT,
       right: 4,
@@ -357,18 +359,51 @@ function stackedOption(
       height: panel,
       outerBoundsMode: "none",
     })),
-    xAxis: shown.map((_, i) => ({
-      ...timeAxis(theme),
-      ...(span && { min: span.start, max: span.end }),
-      gridIndex: i,
-      ...(i < count - 1 && { axisLabel: { show: false } }),
-    })),
-    yAxis: shown.map((s, i) => ({
-      ...valueAxis(theme, s.formatValue),
-      gridIndex: i,
-      scale: true,
-      splitNumber,
-    })),
+    xAxis: [
+      ...shown.map((_, i) => ({
+        ...timeAxis(theme),
+        ...(span && { min: span.start, max: span.end }),
+        gridIndex: i,
+        ...(i < count - 1 && { axisLabel: { show: false } }),
+      })),
+      // Top boundary line of each panel; the bottom xAxis line closes it.
+      ...shown.map((_, i) => ({
+        type: "value" as const,
+        min: 0,
+        max: 1,
+        gridIndex: i,
+        position: "top" as const,
+        silent: true,
+        axisLine: { show: true, lineStyle: { color: theme.rule } },
+        axisTick: { show: false },
+        axisLabel: { show: false },
+        splitLine: { show: false },
+        axisPointer: { show: false },
+      })),
+    ],
+    yAxis: shown.map((s, i) => {
+      const base = valueAxis(theme, s.formatValue);
+      const axis = stackedAxis(s, range, panel, s.formatValue);
+      return {
+        ...base,
+        gridIndex: i,
+        splitLine: { lineStyle: { color: alpha(theme.rule, 0.55), width: 1 } },
+        ...(axis
+          ? {
+              min: axis.min,
+              max: axis.max,
+              axisTick: { show: false, customValues: axis.interior },
+              axisLabel: {
+                ...base.axisLabel,
+                customValues: axis.labels,
+                verticalAlignMinLabel: "bottom" as const,
+                verticalAlignMaxLabel: "top" as const,
+                padding: [3, 0, 3, 0],
+              },
+            }
+          : { scale: true, splitNumber }),
+      };
+    }),
     dataZoom: zoomOptions(theme, indexes).map((z) =>
       z.type === "slider" ? { ...z, left: PANEL_LEFT } : z,
     ),
