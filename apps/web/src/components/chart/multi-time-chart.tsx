@@ -396,9 +396,6 @@ function stackedOption(
               axisLabel: {
                 ...base.axisLabel,
                 customValues: axis.labels,
-                verticalAlignMinLabel: "bottom" as const,
-                verticalAlignMaxLabel: "top" as const,
-                padding: [3, 0, 3, 0],
               },
             }
           : { scale: true, splitNumber }),

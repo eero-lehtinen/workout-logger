@@ -41,8 +41,8 @@ describe("stackedAxis", () => {
     const span = axis.max - axis.min;
     for (const tick of axis.interior) {
       const fromBottomPx = ((tick - axis.min) / span) * height;
-      expect(fromBottomPx).toBeGreaterThanOrEqual(28 - 0.01);
-      expect(height - fromBottomPx).toBeGreaterThanOrEqual(28 - 0.01);
+      expect(fromBottomPx).toBeGreaterThanOrEqual(18 - 0.01);
+      expect(height - fromBottomPx).toBeGreaterThanOrEqual(18 - 0.01);
     }
   });
 

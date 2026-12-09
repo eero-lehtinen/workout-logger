@@ -2,10 +2,10 @@ import type { Span } from "./range.ts";
 import type { MultiSeries } from "./types.ts";
 
 /**
- * Clearance in CSS pixels between a panel's top/bottom edge labels (12 px
- * tall, tucked inside the panel) and any centered interior tick label.
+ * Clearance in CSS pixels between a panel's centered top/bottom edge labels
+ * (12 px tall) and any interior tick label.
  */
-const INTERIOR_MARGIN_PX = 28;
+const INTERIOR_MARGIN_PX = 18;
 /** Minimum vertical distance in CSS pixels between adjacent interior ticks. */
 const MIN_TICK_STEP_PX = 22;
 /** Ideal vertical distance in CSS pixels between adjacent value ticks. */

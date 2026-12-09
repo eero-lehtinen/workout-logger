@@ -14,8 +14,8 @@ export const PANEL_HEIGHT = 120;
 export const PANEL_HEIGHT_WIDE = 148;
 export const MIN_PANEL_HEIGHT = 72;
 export const MAX_PANEL_HEIGHT = 360;
-/** Small gap between stacked panels so boundary dots never touch. */
-export const PANEL_GAP = 8;
+/** Gap between stacked panels so centered edge labels and dots stay clear. */
+export const PANEL_GAP = 14;
 export const PLOT_TOP = 10;
 /** The time axis labels under the last panel. */
 export const AXIS_LABELS = 22;
