@@ -1,100 +1,205 @@
 import type { TooltipComponentOption } from "echarts";
 import type { ECharts } from "echarts/core";
+import { zoomSpace } from "./layout.ts";
 
 /** Finger travel, in px, that makes a touch a gesture rather than a tap. */
 const TAP_SLOP = 10;
 
-export interface Touch {
-  /** The first finger started on the plot, not the slider or the axes. */
-  onPlot: boolean;
-  /** A second finger came down: a pinch. */
-  multi: boolean;
-  /** The browser took the touch over to scroll the page. */
-  scrolled: boolean;
-  dx: number;
-  dy: number;
-}
-
 /**
- * Whether the tooltip stays after the finger lifts. A tap, and a scrub
- * along the plot, keep it: both point at a value to read. A swipe that
- * scrolls the page, a pinch, or a drag on the slider only passes over the
- * plot, so the tooltip shows only while a finger is down.
+ * Horizontal travel must exceed vertical travel by this factor to start a
+ * scrub, so a slightly diagonal thumb scroll doesn't open the tooltip.
  */
-export function keepsTooltip(t: Touch) {
-  if (t.multi || t.scrolled) return false;
-  if (Math.hypot(t.dx, t.dy) <= TAP_SLOP) return true;
-  return t.onPlot && Math.abs(t.dx) > Math.abs(t.dy);
+const SCRUB_SLOPE = 1.25;
+
+export type TouchMode = "pending" | "scrub" | "scroll" | "cancelled";
+
+export interface TouchGesture {
+  mode: TouchMode;
+  /** The first finger started inside a plot grid, not on the margins or axes. */
+  onPlot: boolean;
+  startX: number;
+  startY: number;
+  /** Last y inside a plot grid, so slight vertical drift keeps a scrub alive. */
+  plotY: number;
+  lastX: number;
+  lastY: number;
+}
+
+export function beginTouch(
+  x: number,
+  y: number,
+  onPlot: boolean,
+): TouchGesture {
+  return {
+    mode: "pending",
+    onPlot,
+    startX: x,
+    startY: y,
+    plotY: y,
+    lastX: x,
+    lastY: y,
+  };
 }
 
 /**
- * When the tooltip and its crosshair close. A mouse leaving the chart closes
- * them, but touch has no such event, so ECharts leaves them where the last
- * finger was. Here a tap or a scrub keeps them until a press anywhere else;
- * other touches show them only while a finger is down (`keepsTooltip`). A
- * zoom closes them too.
+ * Advances a single-finger plot touch. While movement stays within `TAP_SLOP`,
+ * the gesture remains pending so vertical scrolls never flash a tooltip on
+ * touchdown. Once travel passes `TAP_SLOP`, a clearly horizontal drag on the
+ * plot becomes a scrub; anything else becomes a scroll.
+ */
+export function moveTouch(
+  g: TouchGesture,
+  x: number,
+  y: number,
+  onPlotNow: boolean,
+): TouchGesture {
+  const plotY = onPlotNow ? y : g.plotY;
+  if (g.mode !== "pending") return { ...g, lastX: x, lastY: y, plotY };
+  const dx = x - g.startX;
+  const dy = y - g.startY;
+  if (Math.hypot(dx, dy) <= TAP_SLOP) {
+    return { ...g, lastX: x, lastY: y, plotY };
+  }
+  const mode: TouchMode =
+    g.onPlot && Math.abs(dx) > Math.abs(dy) * SCRUB_SLOPE ? "scrub" : "scroll";
+  return { ...g, mode, lastX: x, lastY: y, plotY };
+}
+
+/**
+ * Touch handling for chart tooltips. Zrender maps every `touchstart` and
+ * `touchmove` straight to `mousemove`, which flashes the tooltip whenever a
+ * finger lands on a chart to scroll the page.
+ *
+ * Here touches outside the zoom slider are intercepted before zrender sees
+ * them: a tap shows the tooltip on lift, a horizontal scrub on the plot shows
+ * and tracks it until lift, and a vertical scroll, pinch, or page scroll hides
+ * it without ever opening it. Touches on the slider pass through to zrender.
  */
 export function attachTouchTooltip(el: HTMLElement, chart: ECharts) {
   const hide = () => hideTooltip(chart);
-  let start: { x: number; y: number } | null = null;
-  let touch: Touch | null = null;
+  let gesture: TouchGesture | null = null;
+  let onSlider = false;
+
+  const localPoint = (t: globalThis.Touch): [number, number] => {
+    const box = el.getBoundingClientRect();
+    return [t.clientX - box.left, t.clientY - box.top];
+  };
 
   const touchStart = (e: TouchEvent) => {
-    const t = e.touches[0];
     if (e.touches.length > 1) {
-      if (touch) touch.multi = true;
-    } else if (t) {
-      const box = el.getBoundingClientRect();
-      start = { x: t.clientX, y: t.clientY };
-      touch = {
-        onPlot: chart.containPixel("grid", [
-          t.clientX - box.left,
-          t.clientY - box.top,
-        ]),
-        multi: false,
-        scrolled: false,
-        dx: 0,
-        dy: 0,
-      };
+      if (gesture) {
+        gesture = { ...gesture, mode: "cancelled" };
+        e.stopPropagation();
+      }
+      hide();
+      return;
     }
-  };
-  const touchMove = (e: TouchEvent) => {
     const t = e.touches[0];
-    if (!touch || !start) return;
-    if (e.touches.length > 1) touch.multi = true;
-    else if (t) {
-      touch.dx = t.clientX - start.x;
-      touch.dy = t.clientY - start.y;
+    if (!t) return;
+    const [x, y] = localPoint(t);
+    const onPlot = isOnPlot(chart, x, y);
+    if (!onPlot && isOnSlider(chart, el, y)) {
+      gesture = null;
+      onSlider = true;
+      return;
+    }
+    onSlider = false;
+    gesture = beginTouch(x, y, onPlot);
+    e.stopPropagation();
+  };
+
+  const touchMove = (e: TouchEvent) => {
+    if (onSlider || !gesture) return;
+    e.stopPropagation();
+    if (e.touches.length > 1) {
+      gesture = { ...gesture, mode: "cancelled" };
+      hide();
+      return;
+    }
+    const t = e.touches[0];
+    if (!t) return;
+    const [x, y] = localPoint(t);
+    const prevMode = gesture.mode;
+    gesture = moveTouch(gesture, x, y, isOnPlot(chart, x, y));
+    if (gesture.mode === "scrub") {
+      if (e.cancelable) e.preventDefault();
+      showTooltipAt(chart, gesture.lastX, gesture.plotY);
+    } else if (gesture.mode === "scroll" && prevMode === "pending") {
+      hide();
     }
   };
-  const pointerCancel = (e: PointerEvent) => {
-    if (touch && e.pointerType === "touch") touch.scrolled = true;
+
+  const touchCancel = (e: TouchEvent) => {
+    if (onSlider) {
+      onSlider = false;
+      setTimeout(hide);
+      return;
+    }
+    if (!gesture) return;
+    e.stopPropagation();
+    gesture = null;
+    hide();
   };
+
+  const pointerCancel = (e: PointerEvent) => {
+    if (e.pointerType !== "touch") return;
+    if (gesture) gesture = { ...gesture, mode: "cancelled" };
+    hide();
+  };
+
   const touchEnd = (e: TouchEvent) => {
     if (e.touches.length > 0) return;
-    // After ECharts has handled the same event, which would show them again.
-    if (touch && !keepsTooltip(touch)) setTimeout(hide);
-    start = null;
-    touch = null;
+    if (onSlider) {
+      onSlider = false;
+      setTimeout(hide);
+      return;
+    }
+    if (!gesture) return;
+    e.stopPropagation();
+    const done = gesture;
+    gesture = null;
+    if (done.mode === "pending") {
+      if (done.onPlot) showTooltipAt(chart, done.lastX, done.lastY);
+      else hide();
+    } else if (done.mode === "scroll" || done.mode === "cancelled") {
+      hide();
+    }
   };
+
+  const onScroll = (e: Event) => {
+    const target = e.target;
+    if (
+      target === document ||
+      (target instanceof Node && target.contains(el))
+    ) {
+      if (gesture && gesture.mode === "pending") {
+        gesture = { ...gesture, mode: "cancelled" };
+      }
+      hide();
+    }
+  };
+
   const pressOutside = (e: PointerEvent) => {
     if (!el.contains(e.target as Node)) hide();
   };
 
-  const capture = { capture: true, passive: true } as const;
-  el.addEventListener("touchstart", touchStart, capture);
-  el.addEventListener("touchmove", touchMove, capture);
-  el.addEventListener("touchend", touchEnd, capture);
-  el.addEventListener("touchcancel", touchEnd, capture);
-  el.addEventListener("pointercancel", pointerCancel, capture);
+  const capturePassive = { capture: true, passive: true } as const;
+  const captureActive = { capture: true, passive: false } as const;
+  el.addEventListener("touchstart", touchStart, capturePassive);
+  el.addEventListener("touchmove", touchMove, captureActive);
+  el.addEventListener("touchend", touchEnd, capturePassive);
+  el.addEventListener("touchcancel", touchCancel, capturePassive);
+  el.addEventListener("pointercancel", pointerCancel, capturePassive);
+  document.addEventListener("scroll", onScroll, capturePassive);
   document.addEventListener("pointerdown", pressOutside, { capture: true });
   chart.on("datazoom", hide);
   return () => {
-    el.removeEventListener("touchstart", touchStart, capture);
-    el.removeEventListener("touchmove", touchMove, capture);
-    el.removeEventListener("touchend", touchEnd, capture);
-    el.removeEventListener("touchcancel", touchEnd, capture);
-    el.removeEventListener("pointercancel", pointerCancel, capture);
+    el.removeEventListener("touchstart", touchStart, capturePassive);
+    el.removeEventListener("touchmove", touchMove, captureActive);
+    el.removeEventListener("touchend", touchEnd, capturePassive);
+    el.removeEventListener("touchcancel", touchCancel, capturePassive);
+    el.removeEventListener("pointercancel", pointerCancel, capturePassive);
+    document.removeEventListener("scroll", onScroll, capturePassive);
     document.removeEventListener("pointerdown", pressOutside, {
       capture: true,
     });
@@ -102,8 +207,35 @@ export function attachTouchTooltip(el: HTMLElement, chart: ECharts) {
   };
 }
 
+/** Shows the axis tooltip and crosshair at `el`-local coordinates. */
+function showTooltipAt(chart: ECharts, x: number, y: number) {
+  if (chart.isDisposed()) return;
+  chart.dispatchAction({
+    type: "updateAxisPointer",
+    currTrigger: "mousemove",
+    x,
+    y,
+  });
+}
+
+/** Whether `[x, y]` lies inside any plot grid (including stacked panels). */
+function isOnPlot(chart: ECharts, x: number, y: number): boolean {
+  return chart.containPixel({ gridIndex: "all" }, [x, y]);
+}
+
+/** Whether `y` lies in the chart's bottom zoom-slider strip, if it has one. */
+function isOnSlider(chart: ECharts, el: HTMLElement, y: number): boolean {
+  const zooms = (chart.getOption() as { dataZoom?: { type?: string }[] })
+    .dataZoom;
+  return (
+    !!zooms?.some((z) => z.type === "slider") &&
+    y >= el.clientHeight - zoomSpace()
+  );
+}
+
 /** The tooltip and its crosshair are separate: both must be hidden. */
 export function hideTooltip(chart: ECharts) {
+  if (chart.isDisposed()) return;
   chart.dispatchAction({ type: "hideTip" });
   chart.dispatchAction({ type: "updateAxisPointer", currTrigger: "leave" });
 }

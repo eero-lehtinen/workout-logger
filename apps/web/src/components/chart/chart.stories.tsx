@@ -1,7 +1,39 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { BarChart, TimeChart, type TimePoint } from "./index.tsx";
 import { DAY, date, END, kg, random, sessions } from "./story-data.ts";
+
+function touchEvent(
+  type: "touchstart" | "touchmove" | "touchend" | "touchcancel",
+  target: Element,
+  points: [number, number][],
+) {
+  const list = points.map(
+    ([clientX, clientY], identifier) =>
+      new Touch({ identifier, target, clientX, clientY }),
+  );
+  return new TouchEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    touches: type === "touchend" || type === "touchcancel" ? [] : list,
+    changedTouches: list,
+  });
+}
+
+function visibleTooltip(chartEl: HTMLElement): HTMLElement | null {
+  for (const child of chartEl.children) {
+    if (!(child instanceof HTMLElement) || child.querySelector("canvas"))
+      continue;
+    const style = getComputedStyle(child);
+    if (
+      child.innerHTML &&
+      style.display !== "none" &&
+      style.visibility !== "hidden"
+    )
+      return child;
+  }
+  return null;
+}
 
 export default {
   title: "Components/Chart",
@@ -44,11 +76,42 @@ export const Line: StoryObj = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("img", { name: "Best e1RM" }),
-    ).toBeVisible();
-    // The axis shows only years; the row above it states the exact days.
+    // The axis shows only years; the row above it states the exact days (and
+    // only appears once the lazy ECharts chunk has mounted, replacing fallback).
     await expect(await canvas.findByText(/2021\s*–.*2026/)).toBeVisible();
+    const chartEl = await canvas.findByRole("img", { name: "Best e1RM" });
+    await waitFor(() => expect(chartEl.querySelector("canvas")).not.toBeNull());
+
+    const box = chartEl.getBoundingClientRect();
+    const cx = box.left + box.width * 0.5;
+    const cy = box.top + box.height * 0.4;
+
+    // Vertical touch scroll never opens a tooltip.
+    chartEl.dispatchEvent(touchEvent("touchstart", chartEl, [[cx, cy]]));
+    expect(visibleTooltip(chartEl)).toBeNull();
+    chartEl.dispatchEvent(
+      touchEvent("touchmove", chartEl, [[cx + 2, cy + 40]]),
+    );
+    expect(visibleTooltip(chartEl)).toBeNull();
+    chartEl.dispatchEvent(touchEvent("touchend", chartEl, [[cx + 2, cy + 40]]));
+    expect(visibleTooltip(chartEl)).toBeNull();
+
+    // A tap opens the tooltip on lift.
+    chartEl.dispatchEvent(touchEvent("touchstart", chartEl, [[cx, cy]]));
+    expect(visibleTooltip(chartEl)).toBeNull();
+    chartEl.dispatchEvent(touchEvent("touchend", chartEl, [[cx, cy]]));
+    await waitFor(() => expect(visibleTooltip(chartEl)).not.toBeNull());
+
+    // Scrolling the page hides the open tooltip.
+    document.dispatchEvent(new Event("scroll"));
+    await waitFor(() => expect(visibleTooltip(chartEl)).toBeNull());
+
+    // A horizontal scrub opens the tooltip while dragging and keeps it on lift.
+    chartEl.dispatchEvent(touchEvent("touchstart", chartEl, [[cx, cy]]));
+    chartEl.dispatchEvent(touchEvent("touchmove", chartEl, [[cx + 30, cy]]));
+    await waitFor(() => expect(visibleTooltip(chartEl)).not.toBeNull());
+    chartEl.dispatchEvent(touchEvent("touchend", chartEl, [[cx + 30, cy]]));
+    expect(visibleTooltip(chartEl)).not.toBeNull();
   },
 };
 

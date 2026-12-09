@@ -2,6 +2,7 @@ import type { LineSeriesOption, ScatterSeriesOption } from "echarts/charts";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChartFrame } from "./frame.tsx";
+import { useCompactTooltip } from "./layout.ts";
 import {
   baseOption,
   grid,
@@ -32,6 +33,7 @@ interface AxisParam {
 export default function EChartsTimeChart(props: TimeChartProps) {
   const { t } = useTranslation();
   const theme = useChartTheme();
+  const compact = useCompactTooltip();
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const chart = useEChart(el);
   const range = useVisibleRange(chart);
@@ -39,7 +41,7 @@ export default function EChartsTimeChart(props: TimeChartProps) {
     const trend = s.trend && linearTrend(s.points, range?.start, range?.end);
     return trend ? [{ series: s, trend }] : [];
   });
-  const option = timeChartOption(props, theme, trends);
+  const option = timeChartOption(props, theme, trends, compact);
   // Before the zoom reset, so the reset applies to the new data.
   useChartOption(chart, option);
   const zoom = useZoomReset(chart, dataKey(props.series));
@@ -111,6 +113,7 @@ function timeChartOption(
   props: TimeChartProps,
   theme: ChartTheme,
   trends: { series: TimeSeries; trend: Trend }[],
+  compact: boolean,
 ) {
   const byId = new Map(props.series.map((s) => [s.id, s]));
   const several = props.series.length > 1;
@@ -121,7 +124,7 @@ function timeChartOption(
     yAxis: { ...valueAxis(theme, props.formatValue), scale: true },
     dataZoom: zoomOptions(theme),
     tooltip: {
-      ...tooltip(theme, "line"),
+      ...tooltip(theme, "line", compact),
       formatter: (raw: unknown) => {
         const params = (Array.isArray(raw) ? raw : [raw]) as AxisParam[];
         const t = Number(params[0]?.axisValue);
@@ -147,6 +150,7 @@ function timeChartOption(
                 detail: point.detail,
               })),
           ),
+          compact,
         );
       },
     },

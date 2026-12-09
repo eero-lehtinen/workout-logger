@@ -7,6 +7,7 @@ import {
 import type { LineSeriesOption, ScatterSeriesOption } from "echarts/charts";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { dateFormat } from "../../lib/format.ts";
 import { stackedAxis } from "./axis.ts";
 import { ChartFrame, DEFAULT_HEIGHT } from "./frame.tsx";
 import {
@@ -15,6 +16,7 @@ import {
   PANEL_HEIGHT,
   PLOT_TOP,
   stackedHeight,
+  useCompactTooltip,
   zoomSpace,
 } from "./layout.ts";
 import {
@@ -56,6 +58,7 @@ const at = (points: readonly TimePoint[]) =>
 export default function EChartsMultiTimeChart(props: MultiTimeChartProps) {
   const { t } = useTranslation();
   const theme = useChartTheme();
+  const compact = useCompactTooltip();
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const chart = useEChart(el);
   const range = useVisibleRange(chart);
@@ -82,13 +85,20 @@ export default function EChartsMultiTimeChart(props: MultiTimeChartProps) {
   }
 
   const option = overlay
-    ? overlayOption(props, shown, theme, fullSpan)
+    ? overlayOption(props, shown, theme, fullSpan, compact)
     : scaled
-      ? scaledOption(props, shown, theme, fullSpan, {
-          low: t("ui.chart.scaleLow"),
-          high: t("ui.chart.scaleHigh"),
-        })
-      : stackedOption(props, shown, theme, boxHeight, range);
+      ? scaledOption(
+          props,
+          shown,
+          theme,
+          fullSpan,
+          {
+            low: t("ui.chart.scaleLow"),
+            high: t("ui.chart.scaleHigh"),
+          },
+          compact,
+        )
+      : stackedOption(props, shown, theme, boxHeight, range, compact);
   // Before the zoom reset, so the reset applies to the new data.
   useChartOption(chart, option, true);
   const zoom = useZoomReset(chart, `${props.mode},${dataKey(series)}`);
@@ -235,6 +245,18 @@ interface AxisParam {
   axisValue?: number | string;
 }
 
+/** Omits the year when `at` shares the crosshair's year, already in the heading. */
+function formatOlderDay(
+  at: number,
+  refTime: number,
+  formatDay: (t: number) => string,
+) {
+  if (new Date(at).getFullYear() === new Date(refTime).getFullYear()) {
+    return dateFormat({ day: "numeric", month: "short" }).format(at);
+  }
+  return formatDay(at);
+}
+
 /**
  * Series are measured on different days, so the tooltip gives each one's
  * latest value at or before the crosshair, with its day when that is an
@@ -244,6 +266,7 @@ function tooltipFormatter(
   props: MultiTimeChartProps,
   shown: readonly MultiSeries[],
   theme: ChartTheme,
+  compact: boolean,
 ) {
   const overlay = props.mode === "overlay";
   const scaled = props.mode === "scaled";
@@ -264,7 +287,11 @@ function tooltipFormatter(
         const pointDay = props.formatDay(point.at);
         const details = [
           overlay && value ? s.formatValue(value.value) : null,
-          pointDay !== day ? pointDay : null,
+          pointDay !== day
+            ? compact
+              ? formatOlderDay(point.at, time, props.formatDay)
+              : pointDay
+            : null,
         ].filter((d) => d !== null);
         return [
           {
@@ -279,6 +306,7 @@ function tooltipFormatter(
           },
         ];
       }),
+      compact,
     );
   };
 }
@@ -333,6 +361,7 @@ function stackedOption(
   theme: ChartTheme,
   boxHeight: number,
   range: Span | null,
+  compact: boolean,
 ) {
   const count = shown.length;
   const reserved = AXIS_LABELS + zoomSpace();
@@ -405,8 +434,8 @@ function stackedOption(
       z.type === "slider" ? { ...z, left: PANEL_LEFT } : z,
     ),
     tooltip: {
-      ...tooltip(theme, "line"),
-      formatter: tooltipFormatter(props, shown, theme),
+      ...tooltip(theme, "line", compact),
+      formatter: tooltipFormatter(props, shown, theme, compact),
     },
     series: shown.flatMap((s, i) => lineOption(s, theme, i)),
   };
@@ -418,6 +447,7 @@ function scaledOption(
   theme: ChartTheme,
   fullSpan: Span | undefined,
   labels: { low: string; high: string },
+  compact: boolean,
 ) {
   return {
     ...baseOption(theme),
@@ -440,8 +470,8 @@ function scaledOption(
     ],
     dataZoom: zoomOptions(theme, [0]),
     tooltip: {
-      ...tooltip(theme, "line"),
-      formatter: tooltipFormatter(props, shown, theme),
+      ...tooltip(theme, "line", compact),
+      formatter: tooltipFormatter(props, shown, theme, compact),
     },
     series: shown.flatMap((s) => lineOption(s, theme, 0, true)),
   };
@@ -452,6 +482,7 @@ function overlayOption(
   shown: readonly MultiSeries[],
   theme: ChartTheme,
   fullSpan: Span | undefined,
+  compact: boolean,
 ) {
   return {
     ...baseOption(theme),
@@ -465,8 +496,8 @@ function overlayOption(
     yAxis: [{ ...valueAxis(theme, props.formatPercent), scale: true }],
     dataZoom: zoomOptions(theme, [0]),
     tooltip: {
-      ...tooltip(theme, "line"),
-      formatter: tooltipFormatter(props, shown, theme),
+      ...tooltip(theme, "line", compact),
+      formatter: tooltipFormatter(props, shown, theme, compact),
     },
     series: shown.flatMap((s) => lineOption(s, theme, 0)),
   };

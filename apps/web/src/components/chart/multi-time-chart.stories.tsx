@@ -1,8 +1,46 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DAY_MS, trailingMean } from "@workout-logger/core";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { type MultiSeries, MultiTimeChart } from "./index.tsx";
 import { bodyWeight, date, kg, sessions, waist } from "./story-data.ts";
+
+function tapChart(chartEl: HTMLElement, fx: number, fy: number) {
+  const box = chartEl.getBoundingClientRect();
+  const clientX = box.left + box.width * fx;
+  const clientY = box.top + box.height * fy;
+  const touch = new Touch({ identifier: 0, target: chartEl, clientX, clientY });
+  chartEl.dispatchEvent(
+    new TouchEvent("touchstart", {
+      bubbles: true,
+      cancelable: true,
+      touches: [touch],
+      changedTouches: [touch],
+    }),
+  );
+  chartEl.dispatchEvent(
+    new TouchEvent("touchend", {
+      bubbles: true,
+      cancelable: true,
+      touches: [],
+      changedTouches: [touch],
+    }),
+  );
+}
+
+function visibleTooltip(chartEl: HTMLElement): HTMLElement | null {
+  for (const child of chartEl.children) {
+    if (!(child instanceof HTMLElement) || child.querySelector("canvas"))
+      continue;
+    const style = getComputedStyle(child);
+    if (
+      child.innerHTML &&
+      style.display !== "none" &&
+      style.visibility !== "hidden"
+    )
+      return child;
+  }
+  return null;
+}
 
 export default {
   title: "Components/MultiTimeChart",
@@ -137,10 +175,25 @@ export const Overlay: StoryObj = {
         { timeout: 5000 },
       ),
     ).toBeVisible();
+    const chartEl = await canvas.findByRole("img", { name: "Cut" });
+    await waitFor(() => expect(chartEl.querySelector("canvas")).not.toBeNull());
+
+    // On narrow phone widths the tooltip stays compact and inside the chart.
+    tapChart(chartEl, 0.5, 0.4);
+    const tip = await waitFor(() => {
+      const found = visibleTooltip(chartEl);
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    const chartBox = chartEl.getBoundingClientRect();
+    const tipBox = tip.getBoundingClientRect();
+    expect(tipBox.width).toBeLessThanOrEqual(260);
+    expect(tipBox.left).toBeGreaterThanOrEqual(chartBox.left - 1);
+    expect(tipBox.right).toBeLessThanOrEqual(chartBox.right + 1);
   },
 };
 
-/** Six series fill the palette. */
+/** Six series with long names stay compact on a narrow phone screen. */
 export const SixPanels: StoryObj = {
   render: () => (
     <MultiTimeChart
@@ -148,11 +201,32 @@ export const SixPanels: StoryObj = {
       mode="stacked"
       series={[1, 2, 3, 4, 5, 6].map((i) => ({
         id: `lift-${i}`,
-        label: `Lift ${i}`,
+        label: `Incline Dumbbell Bench Press ${i} · Best e1RM`,
         color: `day-${i}` as MultiSeries["color"],
         points: sessions(i, 2, 40 + i * 10, 60 + i * 12),
         formatValue: kg,
       }))}
     />
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const chartEl = await waitFor(() => {
+      const el = canvas.getByRole("img", { name: "Cut" });
+      expect(el.querySelector("canvas")).not.toBeNull();
+      return el;
+    });
+
+    // Tapping a lower stacked panel (not just the first) opens a bounded tooltip.
+    tapChart(chartEl, 0.5, 0.75);
+    const tip = await waitFor(() => {
+      const found = visibleTooltip(chartEl);
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    const chartBox = chartEl.getBoundingClientRect();
+    const tipBox = tip.getBoundingClientRect();
+    expect(tipBox.width).toBeLessThanOrEqual(260);
+    expect(tipBox.left).toBeGreaterThanOrEqual(chartBox.left - 1);
+    expect(tipBox.right).toBeLessThanOrEqual(chartBox.right + 1);
+  },
 };

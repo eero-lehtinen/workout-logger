@@ -1,7 +1,14 @@
 /* Sizes the charts and their loading placeholders agree on, without ECharts. */
 
+import { useMediaQuery } from "../../lib/use-media-query.ts";
+
 /** A mouse can aim; a finger needs room. */
 export const finePointer = () => matchMedia("(pointer: fine)").matches;
+
+/** Narrow viewports and touch screens use compact, width-capped tooltips. */
+export const COMPACT_TOOLTIP = "(max-width: 40rem), (pointer: coarse)";
+
+export const useCompactTooltip = () => useMediaQuery(COMPACT_TOOLTIP);
 
 /** Fingers get a taller slider, and its round handles grow with it. */
 export const sliderHeight = () => (finePointer() ? 22 : 32);

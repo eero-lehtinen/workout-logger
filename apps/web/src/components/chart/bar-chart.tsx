@@ -1,6 +1,7 @@
 import type { BarSeriesOption } from "echarts/charts";
 import { useState } from "react";
 import { ChartFrame } from "./frame.tsx";
+import { useCompactTooltip } from "./layout.ts";
 import {
   alpha,
   axisText,
@@ -31,10 +32,11 @@ interface AxisParam {
 
 export default function EChartsBarChart(props: BarChartProps) {
   const theme = useChartTheme();
+  const compact = useCompactTooltip();
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const chart = useEChart(el);
   const range = useVisibleRange(chart);
-  const option = barChartOption(props, theme);
+  const option = barChartOption(props, theme, compact);
   // Before the zoom reset, so the reset applies to the new bars.
   useChartOption(chart, option);
   // Other bars, e.g. another period, go back to the full range.
@@ -56,7 +58,11 @@ export default function EChartsBarChart(props: BarChartProps) {
   );
 }
 
-function barChartOption(props: BarChartProps, theme: ChartTheme) {
+function barChartOption(
+  props: BarChartProps,
+  theme: ChartTheme,
+  compact: boolean,
+) {
   const time = props.xKind === "time";
   const color = theme.colors[props.color ?? seriesColor(0)];
   const muted = theme.colors["ink-muted"];
@@ -110,14 +116,17 @@ function barChartOption(props: BarChartProps, theme: ChartTheme) {
     },
     ...(time && { dataZoom: zoomOptions(theme) }),
     tooltip: {
-      ...tooltip(theme, time ? "line" : "shadow"),
+      ...tooltip(theme, time ? "line" : "shadow", compact),
       formatter: (raw: unknown) => {
         const params = (Array.isArray(raw) ? raw : [raw]) as AxisParam[];
         const bar = params[0] && props.bars[params[0].dataIndex];
         if (!bar) return "";
-        return tooltipHtml(theme, props.formatX(bar.x), [
-          { value: props.formatValue(bar.v) },
-        ]);
+        return tooltipHtml(
+          theme,
+          props.formatX(bar.x),
+          [{ value: props.formatValue(bar.v) }],
+          compact,
+        );
       },
     },
     series: [series],

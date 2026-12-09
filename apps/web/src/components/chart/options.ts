@@ -79,21 +79,29 @@ export function valueAxis(
 export function tooltip(
   theme: ChartTheme,
   pointer: "line" | "shadow",
+  compact = false,
 ): TooltipComponentOption {
+  const maxWidth = compact ? 260 : 360;
   return {
     trigger: "axis",
     transitionDuration: 0,
+    hideDelay: 0,
     backgroundColor: theme.raised,
     borderColor: theme.rule,
     borderWidth: 1,
-    padding: [6, 10],
+    padding: compact ? [4, 8] : [6, 10],
     textStyle: {
       color: theme.colors.ink,
       fontFamily: theme.font,
-      fontSize: 13,
+      fontSize: compact ? 12 : 13,
+      lineHeight: compact ? 16 : 19,
     },
-    extraCssText:
-      "border-radius: 8px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);",
+    extraCssText: [
+      "border-radius: 8px",
+      "box-shadow: 0 2px 8px rgb(0 0 0 / 0.15)",
+      "box-sizing: border-box",
+      `max-width: min(${maxWidth}px, calc(100% - 16px))`,
+    ].join("; "),
     axisPointer:
       pointer === "line"
         ? {
@@ -186,7 +194,7 @@ export function zoomOptions(
   ];
 }
 
-/** HTML for a tooltip: a muted heading, then lines. */
+/** HTML for a tooltip: a muted heading, then single-line rows that truncate to fit. */
 export function tooltipHtml(
   theme: ChartTheme,
   heading: string,
@@ -196,20 +204,27 @@ export function tooltipHtml(
     value: string;
     detail?: string | undefined;
   }[],
+  compact = false,
 ) {
   const enc = echarts.format.encodeHTML;
   const muted = theme.colors["ink-muted"];
-  const head = `<div style="color:${muted};font-size:12px">${enc(heading)}</div>`;
+  const headStyle = compact
+    ? `color:${muted};font-size:11px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`
+    : `color:${muted};font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap`;
+  const dotSize = compact ? 7 : 8;
+  const head = `<div style="${headStyle}">${enc(heading)}</div>`;
   const body = lines
     .map((l) => {
       const dot = l.color
-        ? `<span style="display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px;background:${l.color}"></span>`
+        ? `<span style="display:inline-block;width:${dotSize}px;height:${dotSize}px;border-radius:999px;flex-shrink:0;align-self:center;background:${l.color}"></span>`
         : "";
-      const label = l.label ? `${enc(l.label)} ` : "";
+      const label = l.label
+        ? `<span style="min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${enc(l.label)}</span>`
+        : "";
       const detail = l.detail
-        ? ` <span style="color:${muted}">· ${enc(l.detail)}</span>`
+        ? `<span style="min-width:0;${l.label ? "flex:0 0 auto;max-width:55%;" : "flex:0 1 auto;"}overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${muted}">· ${enc(l.detail)}</span>`
         : "";
-      return `<div style="font-variant-numeric:tabular-nums">${dot}${label}<b style="font-weight:600">${enc(l.value)}</b>${detail}</div>`;
+      return `<div style="display:flex;align-items:baseline;gap:5px;min-width:0;font-variant-numeric:tabular-nums">${dot}${label}<b style="flex-shrink:0;font-weight:600;white-space:nowrap">${enc(l.value)}</b>${detail}</div>`;
     })
     .join("");
   return head + body;

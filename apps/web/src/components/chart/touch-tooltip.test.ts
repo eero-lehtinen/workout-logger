@@ -1,34 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { keepsTooltip, type Touch, tooltipPosition } from "./touch-tooltip.ts";
+import { beginTouch, moveTouch, tooltipPosition } from "./touch-tooltip.ts";
 
-const touch = (t: Partial<Touch>): Touch => ({
-  onPlot: true,
-  multi: false,
-  scrolled: false,
-  dx: 0,
-  dy: 0,
-  ...t,
-});
-
-describe("keepsTooltip", () => {
-  it("keeps it after a tap, wherever it was", () => {
-    expect(keepsTooltip(touch({ dx: 4, dy: 3 }))).toBe(true);
-    expect(keepsTooltip(touch({ onPlot: false }))).toBe(true);
+describe("touch gesture state", () => {
+  it("stays pending within tap slop", () => {
+    const start = beginTouch(100, 100, true);
+    expect(moveTouch(start, 104, 103, true).mode).toBe("pending");
+    expect(moveTouch(beginTouch(20, 100, false), 23, 102, false).mode).toBe(
+      "pending",
+    );
   });
 
-  it("keeps it after a scrub along the plot", () => {
-    expect(keepsTooltip(touch({ dx: -120, dy: 30 }))).toBe(true);
+  it("becomes a scrub on a clearly horizontal drag starting on the plot", () => {
+    const start = beginTouch(100, 100, true);
+    const moved = moveTouch(start, 130, 108, true);
+    expect(moved.mode).toBe("scrub");
+    expect(moved.lastX).toBe(130);
+    expect(moved.plotY).toBe(108);
   });
 
-  it("hides it after a scroll, a pinch, or a slider drag", () => {
-    expect(keepsTooltip(touch({ dx: 10, dy: 80 }))).toBe(false);
-    expect(keepsTooltip(touch({ dx: 60, dy: 20, scrolled: true }))).toBe(false);
-    expect(keepsTooltip(touch({ dx: 60, multi: true }))).toBe(false);
-    expect(keepsTooltip(touch({ dx: 60, onPlot: false }))).toBe(false);
+  it("keeps the last plot y when a horizontal scrub drifts into a panel gap", () => {
+    const scrubbing = moveTouch(beginTouch(100, 100, true), 130, 105, true);
+    const inGap = moveTouch(scrubbing, 160, 125, false);
+    expect(inGap.mode).toBe("scrub");
+    expect(inGap.lastX).toBe(160);
+    expect(inGap.plotY).toBe(105);
   });
 
-  it("hides it after a pinch whose first finger stayed put", () => {
-    expect(keepsTooltip(touch({ multi: true }))).toBe(false);
+  it("becomes a scroll on vertical or diagonal movement", () => {
+    const start = beginTouch(100, 100, true);
+    expect(moveTouch(start, 105, 130, true).mode).toBe("scroll");
+    // Slightly horizontal diagonal (dx = 15, dy = 14) still counts as scroll.
+    expect(moveTouch(start, 115, 114, true).mode).toBe("scroll");
+  });
+
+  it("becomes a scroll when the drag started outside the plot", () => {
+    const start = beginTouch(20, 100, false);
+    expect(moveTouch(start, 80, 100, true).mode).toBe("scroll");
+  });
+
+  it("stays in scroll mode once committed, even if the finger turns sideways", () => {
+    const scrolling = moveTouch(beginTouch(100, 100, true), 100, 130, true);
+    expect(scrolling.mode).toBe("scroll");
+    expect(moveTouch(scrolling, 220, 130, true).mode).toBe("scroll");
   });
 });
 
