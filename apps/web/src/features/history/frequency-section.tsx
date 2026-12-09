@@ -8,7 +8,7 @@ import {
   type WeekStart,
 } from "@workout-logger/core";
 import { useTranslation } from "react-i18next";
-import { BarChart } from "../../components/chart/index.tsx";
+import { BarChart, useChartHeight } from "../../components/chart/index.tsx";
 import { FieldLabel, SectionHeading } from "../../components/headings.tsx";
 import { Segmented } from "../../components/segmented.tsx";
 import { dateFormat, dateFromIso, numberFormat } from "../../lib/format.ts";
@@ -37,6 +37,18 @@ export function FrequencySection(props: {
   const { t } = useTranslation();
   const one = numberFormat(ONE_DECIMAL);
   const [period, setPeriod] = usePeriod();
+  const sessionsHeight = useChartHeight("frequency-sessions", {
+    narrow: 180,
+    wide: 220,
+    min: 140,
+    max: 600,
+  });
+  const gapsHeight = useChartHeight("frequency-gaps", {
+    narrow: 160,
+    wide: 200,
+    min: 120,
+    max: 500,
+  });
   const days = stats.sessions.map((s) => ({
     ...s,
     date: localDate(s.startedAt, s.tz),
@@ -82,7 +94,8 @@ export function FrequencySection(props: {
       <BarChart
         label={t("history.frequency.sessionsPerWeek")}
         xKind="time"
-        height={180}
+        height={sessionsHeight.height}
+        resize={sessionsHeight.resize}
         bars={perWeek.weeks.map((w) => ({
           x: dateFromIso(w.week),
           v: w.count,
@@ -110,7 +123,8 @@ export function FrequencySection(props: {
           <BarChart
             label={t("history.frequency.daysBetweenSessions")}
             xKind="category"
-            height={160}
+            height={gapsHeight.height}
+            resize={gapsHeight.resize}
             color="day-2"
             bars={gaps.distribution.map((b) => ({ x: b.days, v: b.count }))}
             formatX={(x) =>

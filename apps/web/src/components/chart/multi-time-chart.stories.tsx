@@ -102,6 +102,29 @@ export const LaterStart: StoryObj = {
   },
 };
 
+/** One panel: each series fitted to its own min–max in view. */
+export const Scaled: StoryObj = {
+  render: () => <MultiTimeChart {...shared} mode="scaled" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("img", { name: "Cut" })).toBeVisible();
+    const scales = await canvas.findByRole(
+      "list",
+      { name: "Series scales" },
+      { timeout: 5000 },
+    );
+    await expect(within(scales).getByText(/Body weight/)).toBeVisible();
+    await expect(within(scales).getByText(/Bench press e1RM/)).toBeVisible();
+    await expect(
+      await canvas.findByText(
+        /^Body weight [-−+][\d.,]+ kg per month, Waist [-−+][\d.,]+ cm per month, Bench press e1RM [-−+][\d.,]+ kg per month$/,
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeVisible();
+  },
+};
+
 /** One panel: each series as % change from its first value in view. */
 export const Overlay: StoryObj = {
   render: () => <MultiTimeChart {...shared} mode="overlay" />,

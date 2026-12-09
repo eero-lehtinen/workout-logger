@@ -270,6 +270,16 @@ export interface ChartViewItem {
   series: ResolvedSeries[];
 }
 
+const CHART_MODES: ReadonlySet<string> = new Set<ChartMode>([
+  "stacked",
+  "scaled",
+  "overlay",
+]);
+
+function parseChartMode(mode: string): ChartMode {
+  return CHART_MODES.has(mode) ? (mode as ChartMode) : "stacked";
+}
+
 /** The saved charts in their order. */
 export const chartViews = defineQuery(
   ["chart_view", "metric", "exercise"],
@@ -316,7 +326,7 @@ export const chartViews = defineQuery(
       return {
         id: view.id,
         name: view.name,
-        mode: view.mode === "overlay" ? "overlay" : "stacked",
+        mode: parseChartMode(view.mode),
         series,
       };
     });

@@ -127,6 +127,7 @@ export const body = {
       "A view charts measurements and lifts on one time axis. Make one per question, like body weight against waist.",
     mode: "Chart mode",
     stacked: "Stacked",
+    scaled: "Own scale",
     overlay: "% change",
     fullScreen: "Full screen",
     series: "Series",

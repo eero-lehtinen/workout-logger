@@ -77,6 +77,7 @@ export default function EChartsTimeChart(props: TimeChartProps) {
         chartRef={setEl}
         range={span && formatSpan(span)}
         onReset={zoom.zoomed ? zoom.reset : undefined}
+        resize={props.resize}
       />
       {several && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-sm text-ink-muted">

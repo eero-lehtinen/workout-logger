@@ -254,7 +254,7 @@ metric            (id, name, unit, builtin_key?, position, archived, sided)
 measurement       (id, metric_id, measured_at, value, source, external_id?, note, side?)
                   -- side: left | right, or null
 chart_view        (id, name, position, mode, series_json)
-                  -- mode: stacked | overlay
+                  -- mode: stacked | scaled | overlay
 
 setting           (id = key, value_json)
 ```
@@ -411,7 +411,8 @@ entry.
 
 ## Charts
 
-- **API.** Screens use `TimeChart`, `BarChart`, and `MultiTimeChart` from `components/chart`, whose props don't mention ECharts. `MultiTimeChart` draws series of different units: a grid per series with a fixed left edge, linked axis pointers, and one zoom over all x axes (stacked), or one grid of % change rebased to the range in view (overlay). The library is loaded with a dynamic import when a chart first renders, so the logging screens never download it; the PWA precaches it in the background.
+- **API.** Screens use `TimeChart`, `BarChart`, and `MultiTimeChart` from `components/chart`, whose props don't mention ECharts. `MultiTimeChart` draws series of different units in three modes: a grid per series with a fixed left edge, linked axis pointers, and one zoom over all x axes (`stacked`); one grid with each series fitted to its own min–max in view and each range stated under the chart (`scaled`); or one grid of % change rebased to the range in view (`overlay`). The library is loaded with a dynamic import when a chart first renders, so the logging screens never download it; the PWA precaches it in the background.
+- **Height.** Every non-fullscreen chart has a drag handle on its bottom edge (and keyboard arrows / double-click to reset) so its height can be adjusted. Heights are remembered per screen on the device (`localStorage`, not synced); stacked charts remember the height per panel so adding or removing a series scales cleanly. Without a saved height, wide screens start taller than phones.
 - **Theme.** Canvas can't read CSS variables, so `useChartTheme` resolves the color tokens to `rgb()` values. The cache is keyed by the theme (the forced `data-theme` and the system scheme), so a chart that mounts after a theme change, with none mounted to hear it, still gets the right colors.
 - **Colors.** Series are colored from `seriesColor(n)`: the routine day palette (`day-1`..`day-6`), distinct hues that are none of the marker colors. A lone series' trend line is a neutral dashed line, so it reads apart from the data; with several series, each trend takes its series' color, and a legend names them.
 - **Page scrolling.** Every screen body scrolls vertically, and a chart must not swallow that. The chart has `touch-action: pan-y`; the inside zoom has `preventDefaultMouseMove: false`; plain wheel events are stopped before ECharts sees them, so the wheel scrolls the page and ctrl+wheel (a trackpad pinch) zooms. ECharts' own pinch zooms a fixed step per touch event, so a small handler (`pinch.ts`) zooms by the fingers' distance instead. A swipe that starts on the slider strip still moves the slider. On touch screens the slider is 32 px tall with round handles as tall as it, since the default handles are a few pixels wide; with a mouse it stays 22 px.

@@ -1,5 +1,5 @@
 import type { Meta } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { setAccountForStory } from "../../../lib/account.ts";
 import {
   withChartViews,
@@ -78,8 +78,129 @@ export const StackedFinnish = pageStory({
       await canvas.findByRole("img", { name: "Cut: kaavio" }),
     ).toBeVisible();
     await expect(
+      canvas.getByRole("button", { name: "Oma asteikko" }),
+    ).toBeVisible();
+    await expect(
       canvas.getByRole("button", { name: "Muutos %" }),
     ).toBeVisible();
+  },
+});
+
+export const StackedNarrowFinnish = pageStory({
+  fixture: withChartViews,
+  url: () => "/history/body",
+  viewport: "phoneNarrow",
+  language: "fi",
+  play: async ({ canvasElement }) => {
+    const { canvas } = page(canvasElement);
+    await expect(
+      await canvas.findByRole("img", { name: "Cut: kaavio" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Oma asteikko" }),
+    ).toBeVisible();
+    const scroller = canvasElement.querySelector<HTMLElement>(
+      "[data-scroll-restoration-id]",
+    );
+    expect(scroller?.scrollWidth).toBeLessThanOrEqual(
+      scroller?.clientWidth ?? 0,
+    );
+  },
+});
+
+/** Each series spans its own min–max in view; real ranges are listed below. */
+export const Scaled = pageStory({
+  fixture: withChartViews,
+  url: () => "/history/body",
+  play: async ({ canvasElement }) => {
+    const { canvas } = page(canvasElement);
+    await canvas.findByRole("img", { name: "Cut: chart" });
+    await userEvent.click(canvas.getByRole("button", { name: "Own scale" }));
+    const scales = await canvas.findByRole(
+      "list",
+      { name: "Series scales" },
+      TREND,
+    );
+    await expect(within(scales).getByText(/Body weight/)).toBeVisible();
+    await expect(
+      within(scales).getByText(/Barbell Bench Press · Best e1RM/),
+    ).toBeVisible();
+    await expect(
+      await canvas.findByText(
+        /^Body weight [-−][\d.,]+ kg per month, Waist [-−][\d.,]+ cm per month, Barbell Bench Press · Best e1RM \+[\d.,]+ kg per month$/,
+        {},
+        TREND,
+      ),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Own scale", pressed: true }),
+    ).toBeVisible();
+  },
+});
+
+export const ScaledPc = pageStory({
+  fixture: withChartViews,
+  url: () => "/history/body",
+  viewport: "pc",
+  play: async ({ canvasElement }) => {
+    const { canvas } = page(canvasElement);
+    await canvas.findByRole("img", { name: "Cut: chart" });
+    await userEvent.click(canvas.getByRole("button", { name: "Own scale" }));
+    await canvas.findByRole("list", { name: "Series scales" }, TREND);
+  },
+});
+
+/** Resizing the chart remembers the height on this device and resets on Home / double-click. */
+export const ResizeHeight = pageStory({
+  fixture: withChartViews,
+  url: () => "/history/body",
+  viewport: "pc",
+  play: async ({ canvasElement }) => {
+    const { canvas } = page(canvasElement);
+    await canvas.findByRole("img", { name: "Cut: chart" });
+
+    // Stacked mode remembers per-panel height independently from single-panel modes.
+    const stackedHandle = await canvas.findByRole("separator", {
+      name: "Resize Cut: chart",
+    });
+    const stackedInitial = Number(stackedHandle.getAttribute("aria-valuenow"));
+    fireEvent.pointerDown(stackedHandle, { pointerId: 1, clientY: 100 });
+    fireEvent.pointerMove(stackedHandle, { pointerId: 1, clientY: 190 });
+    fireEvent.pointerUp(stackedHandle, { pointerId: 1, clientY: 190 });
+    await waitFor(() =>
+      expect(Number(stackedHandle.getAttribute("aria-valuenow"))).toBe(
+        stackedInitial + 90,
+      ),
+    );
+    expect(localStorage.getItem("chart-height:body-stacked")).not.toBeNull();
+    expect(localStorage.getItem("chart-height:body")).toBeNull();
+    fireEvent.doubleClick(stackedHandle);
+    await waitFor(() =>
+      expect(Number(stackedHandle.getAttribute("aria-valuenow"))).toBe(
+        stackedInitial,
+      ),
+    );
+    expect(localStorage.getItem("chart-height:body-stacked")).toBeNull();
+
+    // Single-panel mode (Own scale) remembers its own height and supports keyboard steps.
+    await userEvent.click(canvas.getByRole("button", { name: "Own scale" }));
+    const handle = await canvas.findByRole("separator", {
+      name: "Resize Cut: chart",
+    });
+    const initial = Number(handle.getAttribute("aria-valuenow"));
+    handle.focus();
+    await userEvent.keyboard("[ArrowDown]");
+    await waitFor(() =>
+      expect(Number(handle.getAttribute("aria-valuenow"))).toBe(initial + 24),
+    );
+    expect(localStorage.getItem("chart-height:body")).toBe(
+      String(initial + 24),
+    );
+    await userEvent.keyboard("[Home]");
+    await waitFor(() =>
+      expect(Number(handle.getAttribute("aria-valuenow"))).toBe(initial),
+    );
+    expect(localStorage.getItem("chart-height:body")).toBeNull();
   },
 });
 

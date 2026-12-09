@@ -67,7 +67,7 @@ previous performance, not by prescribing.
 | **Measurement** | One value of a metric at a point in time, with its source and, for a sided metric, its side. |
 | **Source** | Where a measurement came from: `manual`, `health_connect` (the Android health data store), or `import` (a file, or FitNotes). For a Health Connect record, the *writing app* is the app that put it there, e.g. a scale's. |
 | **Series** | Anything plottable against time in the measurements chart: a metric, one side of a sided metric, or a per-session value of an exercise such as its best e1RM. |
-| **Chart view** | A named, saved chart of the Body view: its series, each one's smoothing, and the mode (stacked or overlay). A row of `chart_view`. "View" alone in UI text. |
+| **Chart view** | A named, saved chart of the Body view: its series, each one's smoothing, and the mode (stacked, scaled, or overlay). A row of `chart_view`. "View" alone in UI text. |
 | **Smoothing** | A series drawn as the mean of the values in the trailing 7, 14, or 30 days. |
 | **Relative strength** | A derived series: e1RM divided by the body weight on that date. |
 

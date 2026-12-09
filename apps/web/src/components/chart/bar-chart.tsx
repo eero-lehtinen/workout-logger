@@ -51,6 +51,7 @@ export default function EChartsBarChart(props: BarChartProps) {
       chartRef={setEl}
       range={weeks ? formatSpan(weeks, "UTC") : undefined}
       onReset={zoom.zoomed ? zoom.reset : undefined}
+      resize={props.resize}
     />
   );
 }

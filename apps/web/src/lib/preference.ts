@@ -58,3 +58,50 @@ export function useSwitchPreference(
   const [value, set] = usePreference(key, SWITCH, initial ? "on" : "off");
   return [value === "on", (on) => set(on ? "on" : "off")];
 }
+
+export function readNumberPreference(
+  key: string,
+  min: number,
+  max: number,
+  initial: number,
+): number {
+  let raw: string | null | undefined;
+  try {
+    raw = localStorage.getItem(key);
+  } catch {
+    raw = fallback.get(key);
+  }
+  if (raw == null || raw === "") return initial;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : initial;
+}
+
+/** A clamped integer preference; `null` clears it back to `initial`. */
+export function useNumberPreference(
+  key: string,
+  min: number,
+  max: number,
+  initial: number,
+): [number, (value: number | null) => void] {
+  const value = useSyncExternalStore(subscribe, () =>
+    readNumberPreference(key, min, max, initial),
+  );
+  const set = (next: number | null) => {
+    if (next === null) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        fallback.delete(key);
+      }
+    } else {
+      const clamped = String(Math.round(Math.min(max, Math.max(min, next))));
+      try {
+        localStorage.setItem(key, clamped);
+      } catch {
+        fallback.set(key, clamped);
+      }
+    }
+    for (const listener of listeners) listener();
+  };
+  return [value, set];
+}

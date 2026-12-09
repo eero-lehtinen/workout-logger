@@ -125,6 +125,7 @@ export const body = {
       "Näkymä piirtää mittaukset ja liikkeet samalle aika-akselille. Tee yksi kutakin kysymystä varten, esimerkiksi paino ja vyötärö.",
     mode: "Kaavion tila",
     stacked: "Allekkain",
+    scaled: "Oma asteikko",
     overlay: "Muutos %",
     fullScreen: "Koko näyttö",
     series: "Käyrät",

@@ -1,4 +1,9 @@
-import { latestAtOrBefore } from "@workout-logger/core";
+import {
+  latestAtOrBefore,
+  scaleToUnit,
+  type ValueRange,
+  valueRange,
+} from "@workout-logger/core";
 import type { LineSeriesOption, ScatterSeriesOption } from "echarts/charts";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,7 +26,7 @@ import {
   valueAxis,
   zoomOptions,
 } from "./options.ts";
-import { dataKey, formatSpan, seriesSpan } from "./range.ts";
+import { dataKey, formatSpan, type Span, seriesSpan } from "./range.ts";
 import { type ChartTheme, useChartTheme } from "./theme.ts";
 import { linearTrend } from "./trend.ts";
 import type { MultiSeries, MultiTimeChartProps, TimePoint } from "./types.ts";
@@ -56,17 +61,40 @@ export default function EChartsMultiTimeChart(props: MultiTimeChartProps) {
   const boxHeight = useHeight(el);
   const series = props.series.filter((s) => s.points.length > 0);
   const overlay = props.mode === "overlay";
+  const scaled = props.mode === "scaled";
   const from = range?.start ?? Number.NEGATIVE_INFINITY;
-  const shown = overlay ? series.map((s) => rebased(s, from)) : series;
+  const to = range?.end ?? Number.POSITIVE_INFINITY;
+  const fullSpan = seriesSpan(series);
+
+  let shown: MultiSeries[];
+  let scales: { series: MultiSeries; range: ValueRange }[] = [];
+  if (overlay) {
+    shown = series.map((s) => rebased(s, from));
+  } else if (scaled) {
+    const entries = series.map((s) => scaledSeries(s, from, to));
+    shown = entries.map((e) => e.series);
+    scales = entries.flatMap((e) =>
+      e.bounds ? [{ series: e.source, range: e.bounds }] : [],
+    );
+  } else {
+    shown = series;
+  }
 
   const option = overlay
-    ? overlayOption(props, shown, theme)
-    : stackedOption(props, shown, theme, boxHeight);
+    ? overlayOption(props, shown, theme, fullSpan)
+    : scaled
+      ? scaledOption(props, shown, theme, fullSpan, {
+          low: t("ui.chart.scaleLow"),
+          high: t("ui.chart.scaleHigh"),
+        })
+      : stackedOption(props, shown, theme, boxHeight);
   // Before the zoom reset, so the reset applies to the new data.
   useChartOption(chart, option, true);
   const zoom = useZoomReset(chart, `${props.mode},${dataKey(series)}`);
 
-  const trendText = shown
+  // Scaled mode draws 0..1 but states each series' trend in its own real units.
+  const trendSource = overlay ? shown : series;
+  const trendText = trendSource
     .flatMap((s) => {
       const format = overlay ? props.formatPercentTrend : s.formatTrend;
       const trend = linearTrend(lineOf(s), range?.start, range?.end);
@@ -80,9 +108,10 @@ export default function EChartsMultiTimeChart(props: MultiTimeChartProps) {
         : [];
     })
     .join(", ");
-  const span = range ?? seriesSpan(series);
+  const span = range ?? fullSpan;
   const height =
-    props.height ?? (overlay ? DEFAULT_HEIGHT : stackedHeight(series.length));
+    props.height ??
+    (props.mode === "stacked" ? stackedHeight(series.length) : DEFAULT_HEIGHT);
   return (
     <>
       <ChartFrame
@@ -91,7 +120,36 @@ export default function EChartsMultiTimeChart(props: MultiTimeChartProps) {
         chartRef={setEl}
         range={span && formatSpan(span)}
         onReset={zoom.zoomed ? zoom.reset : undefined}
+        resize={props.resize}
       />
+      {scaled && scales.length > 0 && (
+        <ul
+          aria-label={t("ui.chart.scales")}
+          className="tabular flex flex-wrap gap-x-4 gap-y-1 pt-1 text-sm text-ink-muted"
+        >
+          {scales.map(({ series: s, range: r }) => (
+            <li key={s.id} className="flex items-center gap-1.5">
+              <span
+                aria-hidden
+                className="size-2.5 shrink-0 rounded-full"
+                style={{ background: theme.colors[s.color] }}
+              />
+              <span>
+                {r.min === r.max
+                  ? t("ui.chart.scaleSingle", {
+                      series: s.label,
+                      value: s.formatValue(r.min),
+                    })
+                  : t("ui.chart.scaleRange", {
+                      series: s.label,
+                      min: s.formatValue(r.min),
+                      max: s.formatValue(r.max),
+                    })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {trendText && (
         <p className="tabular pt-1 text-sm text-ink-muted">
           {zoom.zoomed
@@ -134,6 +192,44 @@ function rebased(s: MultiSeries, from: number): MultiSeries {
   };
 }
 
+/**
+ * The series scaled so its drawn line spans 0..1 within `[from, to]`. Raw
+ * points take the same bounds so they stay around the smoothed line.
+ */
+function scaledSeries(
+  s: MultiSeries,
+  from: number,
+  to: number,
+): {
+  source: MultiSeries;
+  series: MultiSeries;
+  bounds: ValueRange | undefined;
+} {
+  const bounds = valueRange(at(lineOf(s)), from, to);
+  if (!bounds) {
+    return {
+      source: s,
+      series: { ...s, points: [], ...(s.smoothed && { smoothed: [] }) },
+      bounds: undefined,
+    };
+  }
+  const map = (points: readonly TimePoint[]) =>
+    scaleToUnit(at(points), bounds).map((p, i) => ({
+      ...points[i],
+      t: p.at,
+      v: p.value,
+    }));
+  return {
+    source: s,
+    series: {
+      ...s,
+      points: map(s.points),
+      ...(s.smoothed && { smoothed: map(s.smoothed) }),
+    },
+    bounds,
+  };
+}
+
 interface AxisParam {
   axisValue?: number | string;
 }
@@ -149,6 +245,7 @@ function tooltipFormatter(
   theme: ChartTheme,
 ) {
   const overlay = props.mode === "overlay";
+  const scaled = props.mode === "scaled";
   const actual = new Map(props.series.map((s) => [s.id, s]));
   return (raw: unknown) => {
     const params = (Array.isArray(raw) ? raw : [raw]) as AxisParam[];
@@ -162,6 +259,7 @@ function tooltipFormatter(
         if (!point) return [];
         const source = actual.get(s.id);
         const value = source && latestAtOrBefore(at(lineOf(source)), time);
+        if (scaled && !value) return [];
         const pointDay = props.formatDay(point.at);
         const details = [
           overlay && value ? s.formatValue(value.value) : null,
@@ -173,7 +271,9 @@ function tooltipFormatter(
             label: s.label,
             value: overlay
               ? props.formatPercent(point.value)
-              : s.formatValue(point.value),
+              : scaled && value
+                ? s.formatValue(value.value)
+                : s.formatValue(point.value),
             ...(details.length > 0 && { detail: details.join(" · ") }),
           },
         ];
@@ -186,6 +286,7 @@ function lineOption(
   s: MultiSeries,
   theme: ChartTheme,
   axis: number,
+  clip = false,
 ): (LineSeriesOption | ScatterSeriesOption)[] {
   const color = theme.colors[s.color];
   const line: LineSeriesOption = {
@@ -195,6 +296,7 @@ function lineOption(
     xAxisIndex: axis,
     yAxisIndex: axis,
     data: lineOf(s).map((p) => [p.t, p.v]),
+    clip,
     symbol: "circle",
     symbolSize: 5,
     // A smoothed line's own points are means, not measurements; a dense
@@ -213,6 +315,7 @@ function lineOption(
       xAxisIndex: axis,
       yAxisIndex: axis,
       data: s.points.map((p) => [p.t, p.v]),
+      clip,
       symbolSize: 4,
       silent: true,
       itemStyle: { color: alpha(color, 0.35) },
@@ -231,7 +334,7 @@ function stackedOption(
 ) {
   const count = shown.length;
   const reserved = AXIS_LABELS + zoomSpace();
-  // In a box of another height (full screen), the panels share what is left.
+  // In a box of another height (resized or full screen), panels share what is left.
   const panel =
     boxHeight > 0 && count > 0
       ? Math.max(
@@ -239,6 +342,7 @@ function stackedOption(
           (boxHeight - PLOT_TOP - reserved - (count - 1) * PANEL_GAP) / count,
         )
       : PANEL_HEIGHT;
+  const splitNumber = Math.max(2, Math.min(5, Math.round(panel / 50)));
   const indexes = shown.map((_, i) => i);
   // One range for every panel: the zoom is a share of each axis' range, so
   // axes fitted to their own series would put a day at different places.
@@ -263,7 +367,7 @@ function stackedOption(
       ...valueAxis(theme, s.formatValue),
       gridIndex: i,
       scale: true,
-      splitNumber: 2,
+      splitNumber,
     })),
     dataZoom: zoomOptions(theme, indexes).map((z) =>
       z.type === "slider" ? { ...z, left: PANEL_LEFT } : z,
@@ -276,15 +380,56 @@ function stackedOption(
   };
 }
 
-function overlayOption(
+function scaledOption(
   props: MultiTimeChartProps,
   shown: readonly MultiSeries[],
   theme: ChartTheme,
+  fullSpan: Span | undefined,
+  labels: { low: string; high: string },
 ) {
   return {
     ...baseOption(theme),
     grid: [grid(true)],
-    xAxis: [timeAxis(theme)],
+    xAxis: [
+      {
+        ...timeAxis(theme),
+        ...(fullSpan && { min: fullSpan.start, max: fullSpan.end }),
+      },
+    ],
+    yAxis: [
+      {
+        ...valueAxis(theme, (v) =>
+          v === 0 ? labels.low : v === 1 ? labels.high : "",
+        ),
+        min: 0,
+        max: 1,
+        interval: 0.25,
+      },
+    ],
+    dataZoom: zoomOptions(theme, [0]),
+    tooltip: {
+      ...tooltip(theme, "line"),
+      formatter: tooltipFormatter(props, shown, theme),
+    },
+    series: shown.flatMap((s) => lineOption(s, theme, 0, true)),
+  };
+}
+
+function overlayOption(
+  props: MultiTimeChartProps,
+  shown: readonly MultiSeries[],
+  theme: ChartTheme,
+  fullSpan: Span | undefined,
+) {
+  return {
+    ...baseOption(theme),
+    grid: [grid(true)],
+    xAxis: [
+      {
+        ...timeAxis(theme),
+        ...(fullSpan && { min: fullSpan.start, max: fullSpan.end }),
+      },
+    ],
     yAxis: [{ ...valueAxis(theme, props.formatPercent), scale: true }],
     dataZoom: zoomOptions(theme, [0]),
     tooltip: {

@@ -9,21 +9,25 @@ export const sliderHeight = () => (finePointer() ? 22 : 32);
 /** The space a zoomable chart keeps below its plot for the slider. */
 export const zoomSpace = () => sliderHeight() + 14;
 
-/** Stacked panels: the height of one, and the space between two. */
-export const PANEL_HEIGHT = 112;
+/** Stacked panels: the height of one, its bounds, and the space between two. */
+export const PANEL_HEIGHT = 120;
+export const PANEL_HEIGHT_WIDE = 148;
+export const MIN_PANEL_HEIGHT = 72;
+export const MAX_PANEL_HEIGHT = 360;
 /** Room for the labels at the edges of two panels' value axes. */
 export const PANEL_GAP = 26;
 export const PLOT_TOP = 10;
 /** The time axis labels under the last panel. */
 export const AXIS_LABELS = 22;
 
-/** The height a stacked chart of `count` panels takes by default. */
-export function stackedHeight(count: number) {
+/** Everything in a stacked chart other than the panels themselves. */
+export function stackedChrome(count: number) {
   return (
-    PLOT_TOP +
-    count * PANEL_HEIGHT +
-    Math.max(0, count - 1) * PANEL_GAP +
-    AXIS_LABELS +
-    zoomSpace()
+    PLOT_TOP + Math.max(0, count - 1) * PANEL_GAP + AXIS_LABELS + zoomSpace()
   );
+}
+
+/** The height a stacked chart of `count` panels takes for `panelHeight` each. */
+export function stackedHeight(count: number, panelHeight = PANEL_HEIGHT) {
+  return stackedChrome(count) + count * panelHeight;
 }

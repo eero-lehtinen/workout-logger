@@ -16,8 +16,10 @@ import { useTranslation } from "react-i18next";
 import { Button, IconButton } from "../../../components/button.tsx";
 import {
   type ChartHeight,
+  type ChartResize,
   MultiTimeChart,
-  multiChartHeight,
+  useChartHeight,
+  useStackedChartHeight,
 } from "../../../components/chart/index.tsx";
 import { SectionHeading } from "../../../components/headings.tsx";
 import { MoreMenu } from "../../../components/more-menu.tsx";
@@ -78,6 +80,12 @@ export function CombinedChart(props: {
     </>
   );
 
+  const singleHeight = useChartHeight("body", { narrow: 280, wide: 360 });
+  const stackedFallback = useStackedChartHeight(
+    "body-stacked",
+    view?.series.length ?? 1,
+  );
+
   if (!view) {
     return (
       <section className="px-4 pb-8 lg:px-0">
@@ -105,13 +113,28 @@ export function CombinedChart(props: {
       }
       options={[
         { value: "stacked", label: t("body.chart.stacked") },
+        { value: "scaled", label: t("body.chart.scaled") },
         { value: "overlay", label: t("body.chart.overlay") },
       ]}
     />
   );
-  const chart = (height?: ChartHeight) => (
-    <Suspense fallback={<div style={{ height: fallbackHeight(view) }} />}>
-      <ViewChart view={view} from={props.from} height={height} />
+  const fallback =
+    view.mode === "stacked" ? stackedFallback.height : singleHeight.height;
+  const chart = (fill?: boolean) => (
+    <Suspense
+      fallback={
+        <div
+          className={fill ? "min-h-0 flex-1" : undefined}
+          style={fill ? undefined : { height: fallback }}
+        />
+      }
+    >
+      <ViewChart
+        view={view}
+        from={props.from}
+        fill={Boolean(fill)}
+        singleHeight={singleHeight}
+      />
     </Suspense>
   );
 
@@ -180,15 +203,16 @@ export function CombinedChart(props: {
               },
             ]}
           />
-          <div className="ml-auto flex items-center gap-1">
+          <div className="order-last w-full sm:order-none sm:ml-auto sm:w-auto">
             {modeSwitch}
-            <IconButton
-              label={t("body.chart.fullScreen")}
-              onClick={() => setDialog("full")}
-            >
-              <Maximize2 size={19} />
-            </IconButton>
           </div>
+          <IconButton
+            className="ml-auto sm:ml-0"
+            label={t("body.chart.fullScreen")}
+            onClick={() => setDialog("full")}
+          >
+            <Maximize2 size={19} />
+          </IconButton>
         </div>
         <SeriesChips view={view} metrics={props.metrics} />
         <div>{chart()}</div>
@@ -203,7 +227,7 @@ export function CombinedChart(props: {
             <SeriesChips view={view} metrics={props.metrics} />
             {modeSwitch}
           </div>
-          {chart("fill")}
+          {chart(true)}
         </div>
       </FullScreen>
       {sheets}
@@ -211,25 +235,20 @@ export function CombinedChart(props: {
   );
 }
 
-/** About what the chart will take, so loading its points doesn't move the page. */
-function fallbackHeight(view: ChartViewItem) {
-  return multiChartHeight({
-    mode: view.mode,
-    series: view.series.map(() => ({ points: [{ t: 0, v: 0 }] })),
-  });
-}
-
 function ViewChart(props: {
   view: ChartViewItem;
   from: number | null;
-  height: ChartHeight | undefined;
+  fill: boolean;
+  singleHeight: { height: number; resize: ChartResize };
 }) {
   const { t } = useTranslation();
   const units = useDisplayUnits();
   const { view } = props;
   const data = useDbQuery("seriesPoints", { series: seriesRefs(view) });
   const series = chartSeries(view, data, units, props.from);
-  if (!series.some((s) => s.points.length > 0)) {
+  const activeCount = series.filter((s) => s.points.length > 0).length;
+  const stacked = useStackedChartHeight("body-stacked", activeCount);
+  if (activeCount === 0) {
     return (
       <p className="py-8 text-center text-[0.9375rem] text-ink-muted">
         {view.series.length === 0
@@ -238,6 +257,8 @@ function ViewChart(props: {
       </p>
     );
   }
+  const sized = view.mode === "stacked" ? stacked : props.singleHeight;
+  const height: ChartHeight = props.fill ? "fill" : sized.height;
   return (
     <MultiTimeChart
       label={t("body.chart.label", { name: view.name })}
@@ -247,7 +268,8 @@ function ViewChart(props: {
       formatDay={formatDay}
       formatPercent={formatPercent}
       formatPercentTrend={formatPercentTrend}
-      {...(props.height !== undefined && { height: props.height })}
+      height={height}
+      {...(!props.fill && { resize: sized.resize })}
     />
   );
 }

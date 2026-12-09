@@ -22,8 +22,10 @@ import { Button, IconButton } from "../../components/button.tsx";
 import {
   BarChart,
   type ChartHeight,
+  type ChartResize,
   TimeChart,
   type TimeSeries,
+  useChartHeight,
 } from "../../components/chart/index.tsx";
 import { seriesColor } from "../../components/chart/theme.ts";
 import { SectionHeading } from "../../components/headings.tsx";
@@ -224,6 +226,10 @@ function ProgressChart(props: {
   );
   const weightKg = mostUsed ? Number(weight) : undefined;
   const [fullScreen, setFullScreen] = useState(false);
+  const sized = useChartHeight("exercise-history", {
+    narrow: 280,
+    wide: 340,
+  });
   const controls = (
     <>
       <Select
@@ -248,9 +254,14 @@ function ProgressChart(props: {
       )}
     </>
   );
-  const chart = (height: ChartHeight) =>
+  const chart = (height: ChartHeight, resize?: ChartResize) =>
     metric === "weekly_sets" ? (
-      <WeeklySetsChart history={history} from={props.from} height={height} />
+      <WeeklySetsChart
+        history={history}
+        from={props.from}
+        height={height}
+        {...(resize && { resize })}
+      />
     ) : (
       <MetricChart
         history={history}
@@ -258,6 +269,7 @@ function ProgressChart(props: {
         weightKg={weightKg}
         unit={unit}
         height={height}
+        {...(resize && { resize })}
       />
     );
   return (
@@ -273,7 +285,7 @@ function ProgressChart(props: {
           <Maximize2 size={19} />
         </IconButton>
       </div>
-      {chart(CHART_HEIGHT)}
+      {chart(sized.height, sized.resize)}
       <FullScreen
         open={fullScreen}
         onOpenChange={setFullScreen}
@@ -351,14 +363,13 @@ function chartSeries(
   ];
 }
 
-const CHART_HEIGHT = 280;
-
 function MetricChart(props: {
   history: ExerciseHistory;
   metric: ValueMetric;
   weightKg: number | undefined;
   unit: WeightUnit;
   height: ChartHeight;
+  resize?: ChartResize;
 }) {
   const { history, metric, unit } = props;
   const { t } = useTranslation();
@@ -376,6 +387,7 @@ function MetricChart(props: {
     <TimeChart
       label={metricLabel(metric)}
       height={props.height}
+      {...(props.resize && { resize: props.resize })}
       series={series}
       formatValue={(v) => formatMetric(metric, v, unit)}
       formatTrend={(perDay) => formatTrendRate(metric, perDay, unit)}
@@ -395,6 +407,7 @@ function WeeklySetsChart(props: {
   history: ExerciseHistory;
   from: IsoDate | null;
   height: ChartHeight;
+  resize?: ChartResize;
 }) {
   const { t } = useTranslation();
   const settings = useDbQuery("settings");
@@ -408,6 +421,7 @@ function WeeklySetsChart(props: {
       label={t("history.exercise.setsPerWeek")}
       xKind="time"
       height={props.height}
+      {...(props.resize && { resize: props.resize })}
       bars={weeks.map((w) => ({ x: dateFromIso(w.week), v: w.count }))}
       formatX={(x) =>
         t("history.exercise.weekOf", {

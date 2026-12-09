@@ -5,7 +5,9 @@ import {
   latestAtOrBefore,
   percentChange,
   type SeriesPoint,
+  scaleToUnit,
   trailingMean,
+  valueRange,
 } from "./series.ts";
 
 const day = (d: number, value: number): SeriesPoint => ({
@@ -95,5 +97,52 @@ describe("changeOver", () => {
     expect(changeOver(points, 4 * DAY_MS)).toBeUndefined();
     expect(changeOver(points, 6 * DAY_MS)).toBeUndefined();
     expect(changeOver([], 0)).toBeUndefined();
+  });
+});
+
+describe("valueRange", () => {
+  const points = [day(1, 80), day(3, 86), day(5, 82), day(7, 78)];
+
+  it("finds lowest and highest values in the inclusive range", () => {
+    expect(valueRange(points)).toEqual({ min: 78, max: 86 });
+    expect(valueRange(points, 2 * DAY_MS, 5 * DAY_MS)).toEqual({
+      min: 82,
+      max: 86,
+    });
+    expect(valueRange(points, 3 * DAY_MS, 3 * DAY_MS)).toEqual({
+      min: 86,
+      max: 86,
+    });
+  });
+
+  it("handles fractional bounds without pulling in the next timestamp", () => {
+    expect(valueRange(points, 1.5 * DAY_MS, 4.5 * DAY_MS)).toEqual({
+      min: 86,
+      max: 86,
+    });
+  });
+
+  it("is undefined when no point falls in the range", () => {
+    expect(valueRange(points, 8 * DAY_MS)).toBeUndefined();
+    expect(valueRange(points, 0, 0.5 * DAY_MS)).toBeUndefined();
+    expect(valueRange([])).toBeUndefined();
+  });
+});
+
+describe("scaleToUnit", () => {
+  it("maps the range linearly to 0..1", () => {
+    const points = [day(1, 80), day(2, 84), day(3, 88), day(4, 90)];
+    expect(scaleToUnit(points, { min: 80, max: 88 })).toEqual([
+      day(1, 0),
+      day(2, 0.5),
+      day(3, 1),
+      day(4, 1.25),
+    ]);
+  });
+
+  it("centers a flat range at 0.5", () => {
+    expect(scaleToUnit([day(1, 80), day(2, 80)], { min: 80, max: 80 })).toEqual(
+      [day(1, 0.5), day(2, 0.5)],
+    );
   });
 });

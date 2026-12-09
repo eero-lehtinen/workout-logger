@@ -1,7 +1,7 @@
 import type { Generated } from "kysely";
 
 /** Domain schema version, also the `v` of synced rows. See docs/migrations.md. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** SQLite has no boolean type. */
 export type Flag = 0 | 1;
@@ -15,7 +15,7 @@ export type ExerciseType =
 export type SessionEndReason = "manual" | "unknown";
 export type MeasurementSource = "manual" | "health_connect" | "import";
 export type MeasurementSide = "left" | "right";
-export type ChartMode = "stacked" | "overlay";
+export type ChartMode = "stacked" | "scaled" | "overlay";
 
 interface SyncedColumns {
   id: string;

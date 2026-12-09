@@ -64,7 +64,8 @@ export function multiChartHeight(props: {
   series: readonly { points: readonly unknown[] }[];
 }) {
   const count = props.series.filter((s) => s.points.length > 0).length;
-  return props.mode === "overlay" ? DEFAULT_HEIGHT : stackedHeight(count);
+  return props.mode === "stacked" ? stackedHeight(count) : DEFAULT_HEIGHT;
 }
 
+export { useChartHeight, useStackedChartHeight } from "./resize.ts";
 export type * from "./types.ts";

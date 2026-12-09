@@ -11,6 +11,16 @@ import type { ChartColor } from "./theme.ts";
  */
 export type ChartHeight = number | "fill";
 
+/** Vertical drag/keyboard resizing of a chart's box, persisted by the caller. */
+export interface ChartResize {
+  min: number;
+  max: number;
+  /** Saves a height chosen by dragging or keyboard steps. */
+  onResize: (height: number) => void;
+  /** Goes back to the default height (double-click or Home). */
+  onReset?: () => void;
+}
+
 export interface TimePoint {
   /** Epoch ms. */
   t: number;
@@ -50,6 +60,7 @@ export interface TimeChartProps {
   /** Text for a trend's rate of change per day, e.g. "+0.8 kg per month". */
   formatTrend?: (perDay: number) => string;
   height?: ChartHeight;
+  resize?: ChartResize;
   /** Tapping or clicking a point. */
   onSelect?: (seriesId: string, index: number) => void;
 }
@@ -76,10 +87,10 @@ export interface MultiTimeChartProps {
   series: readonly MultiSeries[];
   /**
    * `stacked`: a panel per series, each with its own value axis, on one time
-   * axis. `overlay`: one panel, each series as % change from its first value
-   * in view.
+   * axis. `scaled`: one panel, each series scaled to its own min–max in view.
+   * `overlay`: one panel, each series as % change from its first value in view.
    */
-  mode: "stacked" | "overlay";
+  mode: "stacked" | "scaled" | "overlay";
   /** Accessible name. */
   label: string;
   /** Tooltip heading for a time. */
@@ -92,6 +103,7 @@ export interface MultiTimeChartProps {
   formatPercentTrend?: (perDay: number) => string;
   /** By default stacked panels take a fixed height each. */
   height?: ChartHeight;
+  resize?: ChartResize;
 }
 
 export interface Bar {
@@ -116,4 +128,5 @@ export interface BarChartProps {
   reference?: { value: number; label: string };
   color?: ChartColor;
   height?: ChartHeight;
+  resize?: ChartResize;
 }

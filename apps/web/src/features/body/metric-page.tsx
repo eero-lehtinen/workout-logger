@@ -19,7 +19,11 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, IconButton } from "../../components/button.tsx";
-import { TimeChart, type TimeSeries } from "../../components/chart/index.tsx";
+import {
+  TimeChart,
+  type TimeSeries,
+  useChartHeight,
+} from "../../components/chart/index.tsx";
 import { seriesColor } from "../../components/chart/theme.ts";
 import { DAYS_PER_MONTH } from "../../components/chart/trend.ts";
 import { SectionHeading } from "../../components/headings.tsx";
@@ -216,6 +220,10 @@ function MetricChart(props: {
     options.map((o) => o.value),
     String(defaultSmoothing(metric)),
   );
+  const { height, resize } = useChartHeight("metric", {
+    narrow: 260,
+    wide: 340,
+  });
   const series: TimeSeries[] = props.series.map((s, i) => {
     const smoothed = smoothedFrom(
       s.all.map((m) => ({ at: m.at, value: m.value })),
@@ -249,7 +257,8 @@ function MetricChart(props: {
       </div>
       <TimeChart
         label={metric.name}
-        height={260}
+        height={height}
+        resize={resize}
         series={series}
         formatValue={(v) => formatValueWithUnit(v, metric, units)}
         formatTime={formatDayTime}

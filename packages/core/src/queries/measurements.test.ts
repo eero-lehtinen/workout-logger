@@ -279,6 +279,9 @@ describe("chart views", () => {
     ];
     const cut = await run("createChartView", { name: " Cut ", series });
     const arms = await run("createChartView", { name: "Arms" });
+    await run("updateChartView", { viewId: arms, mode: "scaled" });
+    const scaledViews = await query("chartViews", undefined as never);
+    expect(scaledViews.find((v) => v.id === arms)?.mode).toBe("scaled");
     await run("updateChartView", { viewId: arms, mode: "overlay" });
     const copy = await run("duplicateChartView", {
       viewId: cut,

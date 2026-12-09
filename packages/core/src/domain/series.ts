@@ -77,6 +77,49 @@ export function changeOver(
   return { first, last, delta: last.value - first.value };
 }
 
+export interface ValueRange {
+  min: number;
+  max: number;
+}
+
+/**
+ * Lowest and highest value of `points` within `[from, to]`. Undefined when
+ * no point falls in the range.
+ */
+export function valueRange(
+  points: readonly SeriesPoint[],
+  from: number = Number.NEGATIVE_INFINITY,
+  to: number = Number.POSITIVE_INFINITY,
+): ValueRange | undefined {
+  const start = firstIndexFrom(points, from);
+  const end = firstIndexAfter(points, to);
+  if (start >= end) return undefined;
+  let min = Number.POSITIVE_INFINITY;
+  let max = Number.NEGATIVE_INFINITY;
+  for (let i = start; i < end; i++) {
+    const v = (points[i] as SeriesPoint).value;
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  return { min, max };
+}
+
+/**
+ * Scales `points` linearly so `range.min` is 0 and `range.max` is 1. When
+ * `min === max`, every point lands at 0.5.
+ */
+export function scaleToUnit(
+  points: readonly SeriesPoint[],
+  range: ValueRange,
+): SeriesPoint[] {
+  const span = range.max - range.min;
+  if (span === 0) return points.map((p) => ({ at: p.at, value: 0.5 }));
+  return points.map((p) => ({
+    at: p.at,
+    value: (p.value - range.min) / span,
+  }));
+}
+
 /** Index of the first point with `at >= from`; `points.length` if none. */
 function firstIndexFrom(points: readonly SeriesPoint[], from: number): number {
   let low = 0;
@@ -84,6 +127,18 @@ function firstIndexFrom(points: readonly SeriesPoint[], from: number): number {
   while (low < high) {
     const mid = (low + high) >>> 1;
     if ((points[mid] as SeriesPoint).at < from) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+/** Index of the first point with `at > at`; `points.length` if none. */
+function firstIndexAfter(points: readonly SeriesPoint[], at: number): number {
+  let low = 0;
+  let high = points.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if ((points[mid] as SeriesPoint).at <= at) low = mid + 1;
     else high = mid;
   }
   return low;
