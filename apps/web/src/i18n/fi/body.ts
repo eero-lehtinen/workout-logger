@@ -5,7 +5,7 @@ export const body = {
   view: {
     label: "Historian näkymä",
     training: "Treenit",
-    body: "Keho",
+    body: "Mittaukset",
   },
   log: "Kirjaa mittauksia",
   more: "Lisää",
@@ -80,7 +80,7 @@ export const body = {
   },
   metric: {
     title: "Mittari",
-    back: "Takaisin Keho-näkymään",
+    back: "Takaisin mittauksiin",
     statsIn: "Yhteenveto ({{unit}})",
     deleted: "Tämä mittari on poistettu.",
     edit: "Muokkaa mittaria",

@@ -2,8 +2,8 @@
 export const body = {
   view: {
     label: "History view",
-    training: "Training",
-    body: "Body",
+    training: "Sessions",
+    body: "Measurements",
   },
   log: "Log measurements",
   more: "More",
@@ -81,7 +81,7 @@ export const body = {
   },
   metric: {
     title: "Metric",
-    back: "Back to Body",
+    back: "Back to measurements",
     statsIn: "Summary ({{unit}})",
     deleted: "This metric was deleted.",
     edit: "Edit metric",

@@ -72,7 +72,7 @@ export const BodyFinnish = pageStory({
   play: async ({ canvasElement }) => {
     const { canvas } = page(canvasElement);
     await expect(
-      canvas.getByRole("button", { name: "Keho", pressed: true }),
+      canvas.getByRole("button", { name: "Mittaukset", pressed: true }),
     ).toBeVisible();
     await expect(
       canvas.getByRole("link", { name: /^Upper arm/ }),
@@ -306,7 +306,9 @@ export const BodyRenameAndReorder = pageStory({
     await userEvent.type(name, "Belly");
     await userEvent.click(body.getByRole("button", { name: "Save" }));
     await canvas.findByRole("heading", { name: "Belly" });
-    await userEvent.click(canvas.getByRole("link", { name: "Back to Body" }));
+    await userEvent.click(
+      canvas.getByRole("link", { name: "Back to measurements" }),
+    );
 
     const names = () =>
       within(canvas.getByRole("list"))
@@ -337,7 +339,7 @@ export const BodyViewRemembered = pageStory({
   url: () => "/history",
   play: async ({ canvasElement }) => {
     const { canvas } = page(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Body" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Measurements" }));
     await canvas.findByRole("link", { name: /^Body weight/ });
     await userEvent.click(canvas.getByRole("link", { name: "Exercises" }));
     await canvas.findByRole("heading", { name: "Exercises" });
@@ -345,7 +347,7 @@ export const BodyViewRemembered = pageStory({
     await expect(
       await canvas.findByRole("link", { name: /^Body weight/ }),
     ).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Training" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Sessions" }));
     await expect(
       await canvas.findByRole("heading", { name: /^June 2026/ }),
     ).toBeVisible();

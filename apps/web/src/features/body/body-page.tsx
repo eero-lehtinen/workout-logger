@@ -91,23 +91,23 @@ export function BodyPage() {
             </>
           }
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <HistoryViewSwitch view="body" />
-            {listed.length > 0 && (
-              <Segmented
-                label={t("history.periods.label")}
-                size="sm"
-                value={period.value}
-                onChange={setPeriod}
-                options={periodOptions(period.since)}
-              />
-            )}
-          </div>
+          <HistoryViewSwitch view="body" />
         </PageHeader>
       }
     >
       {(listed.length > 0 || views.length > 0) && (
-        <CombinedChart metrics={metrics} from={from} />
+        <>
+          <div className="px-4 pb-5 lg:px-0">
+            <Segmented
+              label={t("history.periods.label")}
+              size="sm"
+              value={period.value}
+              onChange={setPeriod}
+              options={periodOptions(period.since)}
+            />
+          </div>
+          <CombinedChart metrics={metrics} from={from} />
+        </>
       )}
       {listed.length === 0 ? (
         <EmptyBody onLog={() => setSheet("log")} />

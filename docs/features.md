@@ -181,9 +181,9 @@ Settings lists the resets newest first; removing one offers undo.
 ## Measurements (custom data)
 
 The Body view of the History tab tracks body data and other quantities next
-to training data. A switch at the top of the tab changes between Training
-(the calendar and frequency) and Body; the tab opens in the view the device
-showed last. Body is not a tab of its own: at 360 px a sixth tab leaves
+to training data. A switch at the top of the tab changes between Sessions
+(the calendar and frequency) and Measurements; the tab opens in the view the
+device showed last. Body is not a tab of its own: at 360 px a sixth tab leaves
 60 px for each, too little for the labels.
 
 | Feature | Priority | Notes |

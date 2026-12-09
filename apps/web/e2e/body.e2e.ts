@@ -4,7 +4,7 @@ import { expect, type Page, test } from "./test.ts";
 /** `consent`: the session was made without the sign-in row, so it is asked. */
 async function logMeasurements(page: Page, consent = false) {
   await page.goto("/history");
-  await page.getByRole("button", { name: "Body", exact: true }).click();
+  await page.getByRole("button", { name: "Measurements", exact: true }).click();
   await page.getByRole("button", { name: "Log a measurement" }).click();
   const sheet = page.getByRole("dialog", { name: "Log measurements" });
   await sheet.getByRole("textbox", { name: "Body weight" }).fill("80.4");
@@ -44,7 +44,7 @@ test("measurements survive a reload, and the History tab reopens on Body", async
 
   // A view opened by its URL is remembered like one chosen with the switch.
   await page.goto("/history");
-  await expect(page.getByRole("button", { name: "Training" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sessions" })).toBeVisible();
   await page.getByRole("link", { name: "Today" }).click();
   await page.getByRole("link", { name: "History" }).click();
   await expect(page).toHaveURL(/\/history$/);
