@@ -64,13 +64,13 @@ async function expectArmsView(page: Page) {
   await expect(page.getByRole("combobox", { name: "Chart view" })).toHaveText(
     "Arms",
   );
-  const chips = page.getByRole("list", { name: "Series" });
+  const series = page.getByRole("list", { name: "Series" });
   await expect(
-    chips.getByRole("button", { name: "Upper arm L: options" }),
+    series.getByRole("button", { name: /^Upper arm L\b/ }),
   ).toBeVisible();
   await expect(
-    chips.getByRole("button", {
-      name: "Barbell Bench Press · Best e1RM: options",
+    series.getByRole("button", {
+      name: /^Barbell Bench Press · Best e1RM\b/,
     }),
   ).toBeVisible();
   await expect(page.getByRole("img", { name: "Arms: chart" })).toBeVisible();
