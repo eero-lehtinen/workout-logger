@@ -3,6 +3,9 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type Ref,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -32,13 +35,50 @@ export function ChartFrame(props: {
   range?: string | undefined;
   onReset?: (() => void) | undefined;
   resize?: ChartResize | undefined;
+  /**
+   * Called synchronously before paint when the chart box height changes.
+   * `live` is true during a rAF drag tick and false from the layout-effect sync.
+   */
+  onResizeCommit?: ((height?: number, live?: boolean) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const fill = props.height === "fill";
+  const resizable = !fill && Boolean(props.resize);
   const baseHeight =
     typeof props.height === "number" ? props.height : DEFAULT_HEIGHT;
-  const [dragHeight, setDragHeight] = useState<number | null>(null);
-  const shownHeight = dragHeight ?? baseHeight;
+  const [dragging, setDragging] = useState(false);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const commitResize = useEffectEvent((height?: number, live?: boolean) => {
+    props.onResizeCommit?.(height, live);
+  });
+
+  // Sync the DOM back to `baseHeight` and flush ECharts synchronously before
+  // paint whenever no drag is active, even if `onResize` was cancelled,
+  // ignored, or snapped to a nearby panel height.
+  useLayoutEffect(() => {
+    if (dragging && resizable) return;
+    if (!fill && boxRef.current) {
+      boxRef.current.style.height = `${baseHeight}px`;
+    }
+    commitResize(fill ? undefined : baseHeight, false);
+  }, [fill, dragging, baseHeight, resizable]);
+
+  const onDragStart = () => {
+    setDragging(true);
+  };
+
+  // Updating the box height directly in rAF avoids React re-renders on every
+  // pointermove while keeping the chart crisp at every frame with no release
+  // flash.
+  const onDragPreview = (height: number) => {
+    if (boxRef.current) boxRef.current.style.height = `${height}px`;
+    commitResize(height, true);
+  };
+
+  const onDragEnd = () => {
+    setDragging(false);
+  };
+
   const canvas = (
     <div
       ref={props.chartRef}
@@ -56,8 +96,9 @@ export function ChartFrame(props: {
       </div>
     ) : (
       <div
+        ref={boxRef}
         className={clsx("relative", fill && "min-h-0 flex-1")}
-        style={fill ? undefined : { height: shownHeight }}
+        style={fill ? undefined : { height: baseHeight }}
       >
         {canvas}
       </div>
@@ -67,10 +108,11 @@ export function ChartFrame(props: {
       <ResizeHandle
         label={props.label}
         baseHeight={baseHeight}
-        shownHeight={shownHeight}
-        dragging={dragHeight !== null}
+        dragging={dragging}
         resize={props.resize}
-        onDragHeight={setDragHeight}
+        onDragStart={onDragStart}
+        onDragPreview={onDragPreview}
+        onDragEnd={onDragEnd}
       />
     ) : null;
   if (props.range === undefined && !props.onReset) {
@@ -110,6 +152,14 @@ interface DragState {
   startY: number;
   startHeight: number;
   latestHeight: number;
+  raf: number | null;
+}
+
+function cancelPending(state: DragState | null) {
+  if (state?.raf != null) {
+    cancelAnimationFrame(state.raf);
+    state.raf = null;
+  }
 }
 
 /**
@@ -120,14 +170,27 @@ interface DragState {
 function ResizeHandle(props: {
   label: string;
   baseHeight: number;
-  shownHeight: number;
   dragging: boolean;
   resize: ChartResize;
-  onDragHeight: (height: number | null) => void;
+  onDragStart: () => void;
+  onDragPreview: (height: number) => void;
+  onDragEnd: () => void;
 }) {
   const { t } = useTranslation();
-  const { resize, baseHeight, shownHeight } = props;
+  const { resize, baseHeight } = props;
   const drag = useRef<DragState | null>(null);
+  const endDrag = useEffectEvent(() => props.onDragEnd());
+
+  useEffect(
+    () => () => {
+      const state = drag.current;
+      if (!state) return;
+      cancelPending(state);
+      drag.current = null;
+      endDrag();
+    },
+    [],
+  );
 
   const onPointerDown = (e: PointerEvent<HTMLHRElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -141,8 +204,9 @@ function ResizeHandle(props: {
       startY: e.clientY,
       startHeight: baseHeight,
       latestHeight: baseHeight,
+      raf: null,
     };
-    props.onDragHeight(baseHeight);
+    props.onDragStart();
   };
 
   const onPointerMove = (e: PointerEvent<HTMLHRElement>) => {
@@ -153,18 +217,37 @@ function ResizeHandle(props: {
       resize.min,
       resize.max,
     );
+    if (next === state.latestHeight) return;
     state.latestHeight = next;
-    props.onDragHeight(next);
+    e.currentTarget.setAttribute("aria-valuenow", String(next));
+    e.currentTarget.setAttribute(
+      "aria-valuetext",
+      t("ui.chart.heightPx", { height: next }),
+    );
+    if (state.raf === null) {
+      state.raf = requestAnimationFrame(() => {
+        state.raf = null;
+        if (drag.current !== state) return;
+        props.onDragPreview(state.latestHeight);
+      });
+    }
   };
 
   const finish = (e: PointerEvent<HTMLHRElement>, commit: boolean) => {
     const state = drag.current;
     if (!state || state.pointerId !== e.pointerId) return;
+    cancelPending(state);
     drag.current = null;
-    props.onDragHeight(null);
-    if (commit && state.latestHeight !== state.startHeight) {
+    e.currentTarget.setAttribute("aria-valuenow", String(baseHeight));
+    e.currentTarget.setAttribute(
+      "aria-valuetext",
+      t("ui.chart.heightPx", { height: baseHeight }),
+    );
+    const changed = commit && state.latestHeight !== state.startHeight;
+    if (changed) {
       resize.onResize(state.latestHeight);
     }
+    props.onDragEnd();
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLHRElement>) => {
@@ -191,10 +274,10 @@ function ResizeHandle(props: {
     <hr
       aria-orientation="horizontal"
       aria-label={t("ui.chart.resize", { label: props.label })}
-      aria-valuenow={shownHeight}
+      aria-valuenow={baseHeight}
       aria-valuemin={resize.min}
       aria-valuemax={resize.max}
-      aria-valuetext={t("ui.chart.heightPx", { height: shownHeight })}
+      aria-valuetext={t("ui.chart.heightPx", { height: baseHeight })}
       tabIndex={0}
       title={t("ui.chart.resizeHint")}
       onPointerDown={onPointerDown}

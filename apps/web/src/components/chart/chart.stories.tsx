@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { useState } from "react";
+import { expect, fireEvent, waitFor, within } from "storybook/test";
 import { BarChart, TimeChart, type TimePoint } from "./index.tsx";
 import { DAY, date, END, kg, random, sessions } from "./story-data.ts";
 
@@ -183,4 +184,115 @@ export const CategoryBars: StoryObj = {
       formatTick={String}
     />
   ),
+};
+
+const allSets = sets(bench);
+
+function ResizableChart() {
+  const [height, setHeight] = useState(260);
+  return (
+    <TimeChart
+      label="Resizable e1RM"
+      height={height}
+      resize={{
+        min: 180,
+        max: 600,
+        // Snap to 10 px steps to exercise reconciliation when onResize adjusts height.
+        onResize: (next) => setHeight(Math.round(next / 10) * 10),
+        onReset: () => setHeight(260),
+      }}
+      series={[
+        {
+          id: "sets",
+          label: "Set e1RM",
+          points: allSets,
+          kind: "points",
+          color: "ink",
+        },
+      ]}
+      formatValue={kg}
+      formatTime={date}
+    />
+  );
+}
+
+const nextFrame = () =>
+  new Promise<number>((resolve) => requestAnimationFrame(resolve));
+
+export const Resizable: StoryObj = {
+  render: () => <ResizableChart />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const chartEl = await canvas.findByRole("img", { name: "Resizable e1RM" });
+    await waitFor(() => expect(chartEl.querySelector("canvas")).not.toBeNull());
+    const handle = await canvas.findByRole("separator", {
+      name: "Resize Resizable e1RM",
+    });
+    const canvasEl = chartEl.querySelector("canvas");
+    const boxEl = chartEl.parentElement;
+    if (!canvasEl || !boxEl) throw new Error("Chart canvas not mounted");
+    const initialCanvasHeight = canvasEl.height;
+
+    // Multiple pointermove events in one frame coalesce into a single rAF
+    // resize without applying any CSS scale transform.
+    fireEvent.pointerDown(handle, { pointerId: 1, clientY: 100 });
+    for (let i = 1; i <= 10; i++) {
+      fireEvent.pointerMove(handle, {
+        pointerId: 1,
+        clientY: 100 + i * 15 + 3,
+      });
+    }
+    expect(canvasEl.height).toBe(initialCanvasHeight);
+    await nextFrame();
+    expect(Number(handle.getAttribute("aria-valuenow"))).toBe(413);
+    expect(boxEl.style.height).toBe("413px");
+    expect(chartEl.style.transform).toBe("");
+    expect(canvasEl.style.height).toBe("413px");
+
+    // Releasing reconciles the snapped height synchronously in the same commit.
+    fireEvent.pointerUp(handle, { pointerId: 1, clientY: 253 });
+    expect(Number(handle.getAttribute("aria-valuenow"))).toBe(410);
+    expect(boxEl.style.height).toBe("410px");
+    expect(canvasEl.style.height).toBe("410px");
+    const committedCanvasHeight = canvasEl.height;
+
+    // A click without movement leaves the canvas untouched.
+    fireEvent.pointerDown(handle, { pointerId: 2, clientY: 200 });
+    fireEvent.pointerUp(handle, { pointerId: 2, clientY: 200 });
+    await nextFrame();
+    expect(boxEl.style.height).toBe("410px");
+    expect(canvasEl.height).toBe(committedCanvasHeight);
+
+    // Cancelling a drag reverts both the box height and the canvas height.
+    fireEvent.pointerDown(handle, { pointerId: 3, clientY: 200 });
+    fireEvent.pointerMove(handle, { pointerId: 3, clientY: 320 });
+    await nextFrame();
+    expect(boxEl.style.height).toBe("530px");
+    expect(canvasEl.style.height).toBe("530px");
+    fireEvent.pointerCancel(handle, { pointerId: 3, clientY: 320 });
+    expect(Number(handle.getAttribute("aria-valuenow"))).toBe(410);
+    expect(boxEl.style.height).toBe("410px");
+    expect(canvasEl.style.height).toBe("410px");
+    expect(canvasEl.height).toBe(committedCanvasHeight);
+
+    // Horizontal width changes still resize the chart after explicit drag sizing.
+    const wrapper = boxEl.parentElement;
+    if (!wrapper) throw new Error("Chart wrapper missing");
+    const prevWidth = canvasEl.style.width;
+    wrapper.style.width = "320px";
+    await waitFor(() => expect(canvasEl.style.width).not.toBe(prevWidth));
+    wrapper.style.width = "";
+
+    // Keyboard step and double-click reset still work.
+    fireEvent.keyDown(handle, { key: "ArrowDown" });
+    await waitFor(() =>
+      expect(Number(handle.getAttribute("aria-valuenow"))).toBe(430),
+    );
+    expect(canvasEl.style.height).toBe("430px");
+    fireEvent.doubleClick(handle);
+    await waitFor(() =>
+      expect(Number(handle.getAttribute("aria-valuenow"))).toBe(260),
+    );
+    expect(canvasEl.style.height).toBe("260px");
+  },
 };

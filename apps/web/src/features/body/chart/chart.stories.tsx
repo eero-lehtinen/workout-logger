@@ -175,18 +175,27 @@ export const ResizeHeight = pageStory({
     await canvas.findByRole("img", { name: "Cut: chart" });
 
     // Stacked mode remembers per-panel height independently from single-panel modes.
+    const stackedChart = await canvas.findByRole("img", { name: "Cut: chart" });
+    await waitFor(() =>
+      expect(stackedChart.querySelector("canvas")).not.toBeNull(),
+    );
+    const stackedCanvas = stackedChart.querySelector("canvas");
+    if (!stackedCanvas) throw new Error("Stacked chart canvas missing");
     const stackedHandle = await canvas.findByRole("separator", {
       name: "Resize Cut: chart",
     });
     const stackedInitial = Number(stackedHandle.getAttribute("aria-valuenow"));
     fireEvent.pointerDown(stackedHandle, { pointerId: 1, clientY: 100 });
     fireEvent.pointerMove(stackedHandle, { pointerId: 1, clientY: 190 });
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(stackedCanvas.style.height).toBe(`${stackedInitial + 90}px`);
     fireEvent.pointerUp(stackedHandle, { pointerId: 1, clientY: 190 });
     await waitFor(() =>
       expect(Number(stackedHandle.getAttribute("aria-valuenow"))).toBe(
         stackedInitial + 90,
       ),
     );
+    expect(stackedCanvas.style.height).toBe(`${stackedInitial + 90}px`);
     expect(localStorage.getItem("chart-height:body-stacked")).not.toBeNull();
     expect(localStorage.getItem("chart-height:body")).toBeNull();
     fireEvent.doubleClick(stackedHandle);

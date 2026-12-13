@@ -1,5 +1,5 @@
 import type { ECharts, EChartsCoreOption } from "echarts/core";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useCurrentLanguage } from "../../i18n/index.ts";
 import { echarts } from "./echarts.ts";
 import { chartLocale } from "./locale.ts";
@@ -10,6 +10,26 @@ import {
   hideTooltip,
   tooltipPlacement,
 } from "./touch-tooltip.ts";
+
+/**
+ * Resizes `chart` synchronously when `el.clientWidth` or `options.height`
+ * (defaulting to `el.clientHeight`) differs from the current chart size.
+ * Flushes ZRender immediately unless `options.flush` is `false` (when a
+ * subsequent `setOption` in the same frame will flush instead).
+ */
+export function resizeChartNow(
+  chart: ECharts | null,
+  el: HTMLElement | null,
+  options?: { height?: number; flush?: boolean },
+): void {
+  if (!chart || !el || chart.isDisposed()) return;
+  const width = el.clientWidth;
+  const height = options?.height ?? el.clientHeight;
+  if (width <= 0 || height <= 0) return;
+  if (width === chart.getWidth() && height === chart.getHeight()) return;
+  chart.resize({ width, height });
+  if (options?.flush ?? true) chart.getZr().flush();
+}
 
 /**
  * An ECharts instance on `el`, sized to it, disposed with it.
@@ -35,7 +55,7 @@ export function useEChart(
     const instance = echarts.init(el, null, { locale: chartLocale(language) });
     instance.setOption({ tooltip: tooltipPlacement(el) });
     const resize = new ResizeObserver(() => {
-      if (!instance.isDisposed()) instance.resize();
+      resizeChartNow(instance, el);
     });
     resize.observe(el);
     const wheel = (e: Event) => {
@@ -60,7 +80,9 @@ export function useEChart(
 }
 
 /**
- * Applies `option` whenever it changes. Series are replaced, not merged, so
+ * Applies `option` whenever it changes, in a layout effect with a synchronous
+ * flush so panel reflows and option updates paint in the same frame as a
+ * resize without flashing the old layout. Series are replaced, not merged, so
  * a removed series disappears; the zoom range is kept, since options never
  * set one. A chart whose panels come and go with its series replaces
  * `panels` too: its grids, axes, and panel titles.
@@ -70,13 +92,14 @@ export function useChartOption(
   option: EChartsCoreOption,
   panels = false,
 ) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!chart || chart.isDisposed()) return;
     chart.setOption(option, {
       replaceMerge: panels
         ? ["series", "grid", "xAxis", "yAxis", "title"]
         : ["series"],
     });
+    chart.getZr().flush();
   }, [chart, option, panels]);
 }
 

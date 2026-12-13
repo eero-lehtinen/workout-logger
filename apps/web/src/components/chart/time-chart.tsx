@@ -18,6 +18,7 @@ import { type ChartTheme, useChartTheme } from "./theme.ts";
 import { linearTrend, type Trend } from "./trend.ts";
 import type { TimeChartProps, TimePoint, TimeSeries } from "./types.ts";
 import {
+  resizeChartNow,
   useChartOption,
   useEChart,
   useVisibleRange,
@@ -82,6 +83,9 @@ export default function EChartsTimeChart(props: TimeChartProps) {
         range={span && formatSpan(span)}
         onReset={zoom.zoomed ? zoom.reset : undefined}
         resize={props.resize}
+        onResizeCommit={(h) =>
+          resizeChartNow(chart, el, h !== undefined ? { height: h } : undefined)
+        }
       />
       {several && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-sm text-ink-muted">

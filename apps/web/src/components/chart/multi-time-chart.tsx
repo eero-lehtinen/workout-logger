@@ -6,6 +6,7 @@ import {
 } from "@workout-logger/core";
 import type { LineSeriesOption, ScatterSeriesOption } from "echarts/charts";
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { dateFormat } from "../../lib/format.ts";
 import { useMediaQuery } from "../../lib/use-media-query.ts";
@@ -42,6 +43,7 @@ import type {
   TimePoint,
 } from "./types.ts";
 import {
+  resizeChartNow,
   useChartOption,
   useEChart,
   useVisibleRange,
@@ -75,7 +77,9 @@ export default function EChartsMultiTimeChart(props: MultiTimeChartProps) {
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const chart = useEChart(el, slider);
   const range = useVisibleRange(chart);
-  const boxHeight = useHeight(el);
+  const [boxHeight, syncBoxHeight] = useHeight(
+    props.mode === "stacked" ? el : null,
+  );
   const series = props.series.filter((s) => s.points.length > 0);
   const overlay = props.mode === "overlay";
   const scaled = props.mode === "scaled";
@@ -162,6 +166,21 @@ export default function EChartsMultiTimeChart(props: MultiTimeChartProps) {
         range={span && formatSpan(span)}
         onReset={zoom.zoomed ? zoom.reset : undefined}
         resize={props.resize}
+        onResizeCommit={(h, live) => {
+          const targetHeight = h ?? el?.clientHeight;
+          const willReflowPanels =
+            props.mode === "stacked" &&
+            targetHeight !== undefined &&
+            targetHeight !== boxHeight;
+          resizeChartNow(chart, el, {
+            ...(h !== undefined && { height: h }),
+            flush: !willReflowPanels,
+          });
+          if (willReflowPanels) {
+            if (live) flushSync(syncBoxHeight);
+            else syncBoxHeight();
+          }
+        }}
       />
       {props.renderFooter ? (
         props.renderFooter({ stats, zoomed: zoom.zoomed })
@@ -227,7 +246,7 @@ function DefaultLegend(props: {
 }
 
 /** The element's height in CSS pixels, kept current. */
-function useHeight(el: HTMLElement | null): number {
+function useHeight(el: HTMLElement | null): [number, () => void] {
   const [height, setHeight] = useState(0);
   useEffect(() => {
     if (!el) return;
@@ -236,7 +255,10 @@ function useHeight(el: HTMLElement | null): number {
     setHeight(el.clientHeight);
     return () => observer.disconnect();
   }, [el]);
-  return height;
+  const sync = () => {
+    if (el) setHeight(el.clientHeight);
+  };
+  return [height, sync];
 }
 
 /**

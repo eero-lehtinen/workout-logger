@@ -18,6 +18,7 @@ import { formatSpan, weeksSpan } from "./range.ts";
 import { type ChartTheme, seriesColor, useChartTheme } from "./theme.ts";
 import type { BarChartProps } from "./types.ts";
 import {
+  resizeChartNow,
   useChartOption,
   useEChart,
   useVisibleRange,
@@ -56,6 +57,9 @@ export default function EChartsBarChart(props: BarChartProps) {
       range={weeks ? formatSpan(weeks, "UTC") : undefined}
       onReset={zoom.zoomed ? zoom.reset : undefined}
       resize={props.resize}
+      onResizeCommit={(h) =>
+        resizeChartNow(chart, el, h !== undefined ? { height: h } : undefined)
+      }
     />
   );
 }
