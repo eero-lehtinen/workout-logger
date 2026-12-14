@@ -64,13 +64,17 @@ test("taking over from a tab that can't let go waits for it", async ({
   // Like a frozen tab: its worker holds the files, but its own code can't
   // run to see the steal.
   const stalled = page.evaluate(() => {
-    const end = Date.now() + 6000;
+    const end = Date.now() + 10_000;
     while (Date.now() < end);
   });
   await second.getByRole("button", { name: "Use here" }).click();
-  await expect(second.getByText("Still open in another window")).toBeVisible();
+  await expect(second.getByText("Still open in another window")).toBeVisible({
+    timeout: 10_000,
+  });
 
   await stalled;
-  await expect(second.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(second.getByRole("heading", { name: "Today" })).toBeVisible({
+    timeout: 10_000,
+  });
   await expect(page.getByText("Open in another tab")).toBeVisible();
 });

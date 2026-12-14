@@ -6,7 +6,9 @@ export async function startWithExercise(
   search: string,
   name: RegExp,
 ) {
-  await page.goto("/");
+  if (new URL(page.url()).pathname !== "/") {
+    await page.goto("/");
+  }
   await page.getByRole("link", { name: "Start session" }).click();
   await page.getByRole("button", { name: "Ad hoc session" }).click();
   await page.getByRole("button", { name: "Add exercise to session" }).click();

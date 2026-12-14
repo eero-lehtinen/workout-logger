@@ -31,15 +31,12 @@ async function startShortRest(page: Page) {
 
   await page.goto("/settings");
   const restTime = page.getByLabel("Rest time", { exact: true });
-  // A navigation right after the edit can leave before the worker has
-  // saved it, and nothing on the page shows the save.
-  await expect(async () => {
-    await restTime.fill(`0:0${REST_SECONDS}`);
-    await restTime.blur();
-    await page.waitForTimeout(250);
-    await page.reload();
-    await expect(restTime).toHaveValue(`0:0${REST_SECONDS}`, { timeout: 1000 });
-  }).toPass();
+  await restTime.fill(`0:0${REST_SECONDS}`);
+  await restTime.blur();
+  // Blur clears the draft back to the stored value until the worker saves it.
+  await expect(restTime).toHaveValue(`0:0${REST_SECONDS}`);
+  await page.getByRole("link", { name: "Today" }).click();
+  await expect(page).toHaveURL(/\/$/);
   await startWithExercise(page, "back squat", /^Back Squat/);
   await logSet(page, "140", "5");
   await expect(page.getByText(/^Rest/).first()).toBeVisible();
